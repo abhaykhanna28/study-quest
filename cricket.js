@@ -197,6 +197,8 @@ function showStats(){const s=stats(),r=st.rec||{won:0,played:0},lost=r.played-r.
   (s.recent.length?`<h2>Last matches</h2><ul>${s.recent.map(x=>`<li>${x}</li>`).join("")}</ul>`:"<p>Finish a match to see it here.</p>")}
 el("statsBtn").onclick=showStats;
 el("cquit").onclick=leave;
-window.cricket={add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();return Math.floor(st.right/NEED)>was},refresh,ready};
+window.cricket={add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();return Math.floor(st.right/NEED)>was},refresh,ready,
+/* take stars back, only from progress towards the next over: an unlocked over is never removed */
+lose(n=1){const take=Math.min(n,st.right%NEED);st.right-=take;save();refresh();return take}};
 refresh();
 })();

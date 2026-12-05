@@ -194,11 +194,20 @@ function report(){const h=history_(),el=$("rbody");
  if(!h.length){el.innerHTML="<p>No stars yet. Play a round and they will show up here. ⭐</p>";show("report");return}
  const stars_=h.reduce((s,a)=>s+a.stars,0),q=h.reduce((s,a)=>s+a.done,0),days=new Set(h.map(a=>day(a.id)));
  let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
- const sk={};h.slice(-30).forEach(a=>Object.entries(a.skills).forEach(([k,[n,w]])=>{const s=sk[k]||(sk[k]=[0,0]);s[0]+=n;s[1]+=w}));
+ const sk={};h.slice(-30).forEach(a=>Object.entries(a.skills).forEach(([k,[n,w]])=>{const s=sk[k]||(sk[k]=[0,0]);s[0]+=n;s[1]+=w;
+  if(w){s.at=a}if(n){s.weakNow=w/n>1-WEAK}}));
  const next=Object.entries(sk).filter(e=>e[1][1]).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]).slice(0,3),strong=Object.entries(sk).filter(e=>e[1][0]>=3&&!e[1][1]).slice(0,4);
  const box_=(v,l)=>`<div class="card" style="text-align:center"><div class="big">${v}</div>${l}</div>`,list=a=>"<ul>"+a.map(([k])=>`<li>${esc(k)}</li>`).join("")+"</ul>";
  el.innerHTML=`<div class="grid">${box_("⭐ "+stars_,"stars earned")}${box_("🔥 "+streak,streak===1?"day in a row":"days in a row")}${box_(q,"questions solved")}</div>`+
- (next.length?"<h2>🎯 Practise next</h2>"+list(next):"<h2>🎉 Nothing tricky right now!</h2>")+(strong.length?"<h2>💪 You're strong at</h2>"+list(strong):"");show("report")}
+ (next.length?"<h2>🎯 Practise next</h2><p>Tap one to start.</p>":"<h2>🎉 Nothing tricky right now!</h2>");
+ if(next.length){const g=grid(el);next.forEach(([k,s])=>g.append(practise(k,s)))}
+ if(strong.length)el.insertAdjacentHTML("beforeend","<h2>💪 You're strong at</h2>"+list(strong));show("report")}
+/* a card that jumps to the round where he last missed this skill; a resting round opens only while he is still weak at it */
+function practise(k,s){const t=TOPICS.find(t=>t.id===s.at.topic),r=t&&t.rounds.find(r=>r.id===s.at.round);
+ if(!r)return card(esc(k),"","",()=>{subject=null;home()});
+ const wait=s.weakNow?0:resting(t,r.id);
+ const c=card(esc(k),`${t.subject} · ${r.name.replace("⚡ ","")}`,wait?`<small>🔒 Finish ${wait} other round${wait>1?"s":""} first</small>`:'<small class="best">▶ Start</small>',()=>{subject=t.subject;topic=t;start(r)},"tricky");
+ if(wait){c.disabled=true;c.style.opacity=.5}return c}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("reportBtn").onclick=report;$("rback").onclick=()=>{subject=null;home()};
 

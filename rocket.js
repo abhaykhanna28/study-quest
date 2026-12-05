@@ -3,6 +3,7 @@
 const SECONDS=8,HARD_SECONDS=15; /* time per question: change here */
 const HARD_FROM=6; /* from this stop on, questions are challenge ones */
 const STAR_EVERY=8,STARS=2; /* cricket stars: STARS for every STAR_EVERY right answers, counted across trips */
+const FALLS=3; /* every FALLS falls costs 1 cricket star, counted across trips */
 const DAILY=3; /* trips per day; a trip counts once launched */
 const KEY="rocket-v1",el=id=>document.getElementById(id);
 const STOPS=[["🌍","Earth"],["🌕","the Moon"],["🔴","Mars"],["☄️","the Asteroid Belt"],["🟠","Jupiter"],["🪐","Saturn"],["🟢","Uranus"],["🔵","Neptune"],["⚪","Pluto"]];
@@ -25,7 +26,7 @@ let at,no,limit,q,typed,since,timer,ops=[],mission,live=false;
 function stop(){clearTimeout(timer);live=false}
 const body=()=>el("rbox");
 function button(box,text,cls,fn){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;box.append(b);return b}
-function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump up one. Wrong or too slow: fall back one. Reach <b>Pluto</b> to win!<br>Every ${STAR_EVERY} right answers = ${STARS} ⭐ for cricket (${(st.right||0)%STAR_EVERY} of ${STAR_EVERY} so far).<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach Pluto?"}<br>${leftText()}</p><div class="actions"></div>`;
+function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump up one. Wrong or too slow: fall back one. Reach <b>Pluto</b> to win!<br>Every ${STAR_EVERY} right answers = ${STARS} ⭐ for cricket (${(st.right||0)%STAR_EVERY} of ${STAR_EVERY} so far).<br>Every ${FALLS} falls = lose 1 ⭐ (${(st.falls||0)%FALLS} of ${FALLS} so far).<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach Pluto?"}<br>${leftText()}</p><div class="actions"></div>`;
  if(left())button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
 function launch(){if(!left())return intro();if(st.day!==today()){st.day=today();st.trips=0}st.trips++;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  at=0;no=0;mission=Date.now();ops=[];
@@ -67,6 +68,8 @@ function answer(ok,why){if(!live)return;stop();
  el("rmsg").textContent=ok?`Jump! 🚀 Welcome to ${STOPS[at][1]}.`:`${why} ${q.text} = ${q.ans}${at<from?` Back to ${STOPS[at][1]}.`:""}`;
  if(ok){st.right=(st.right||0)+1;
   if(st.right%STAR_EVERY===0&&window.cricket){const over=cricket.add(STARS);el("rmsg").textContent+=` +${STARS} ⭐${over?" 🏏 You earned an over!":""}`}}
+ if(at<from){st.falls=(st.falls||0)+1;
+  if(st.falls%FALLS===0&&window.cricket&&cricket.lose(1))el("rmsg").textContent+=` −1 ⭐ (${FALLS} falls)`}
  if(at>st.best)st.best=at;
  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  timer=setTimeout(at===STOPS.length-1?end:ask,ok?1200:2200)}
