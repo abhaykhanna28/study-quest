@@ -114,6 +114,11 @@ const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 /* st.m = match in progress: side, balls, runs, wkts, left (balls left in the paid over), log, first (1st innings) */
 const open_=()=>st.m&&st.m.left>0;
+/* team names only; no logos */
+const TEAMS={"🌍 International":["India","Australia","England","Pakistan","South Africa","New Zealand","Sri Lanka","West Indies","Afghanistan","Bangladesh"],
+ "🏆 IPL":["Chennai Super Kings","Mumbai Indians","Royal Challengers Bengaluru","Kolkata Knight Riders","Rajasthan Royals","Sunrisers Hyderabad","Delhi Capitals","Punjab Kings","Gujarat Titans","Lucknow Super Giants"]};
+const names=m=>m.teams||["You","Computer"];
+const stats=()=>st.stats||(st.stats={sixes:0,fours:0,wkts:0,hats:0,high:0,tied:0,recent:[]});
 function refresh(){const b=el("cricketBtn"),n=ready();b.disabled=!(n>0||open_());
  b.textContent=open_()?`🏏 Finish your over (${plural(st.m.left,"ball")})`:n>0?`🏏 ${st.m?"Next over of your match":"New match"} (${n} ready)`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
 function btns(list){const d=document.createElement("div");d.className="opts";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;b.className=c||"";b.onclick=f;d.append(b)});el("cbody").append(d)}
@@ -132,10 +137,10 @@ function draw(lv){const d=st.decks||(st.decks={});if(!d[lv]||!d[lv].length)d[lv]
 /* SHOTS and BOWL are in pairs: first two easy, next two medium, last two hard */
 const level=(list,pick)=>Math.floor(list.indexOf(pick)/2)+1;
 const stars_=n=>"⭐".repeat(n);
-function board(m){const bat=m.side==="bat",need=m.first?m.first.runs+1-m.runs:0,left=BALLS-m.balls;
- const chase=!m.first?"1st innings":need<=0?"Target passed":!left||m.wkts===WKTS?"Innings over":bat?`You need ${plural(need,"run")} from ${plural(left,"ball")}`:`Computer needs ${plural(need,"run")} from ${plural(left,"ball")}`;
+function board(m){const[me,cpu]=names(m),bat=m.side==="bat",need=m.first?m.first.runs+1-m.runs:0,left=BALLS-m.balls;
+ const chase=!m.first?"1st innings":need<=0?"Target passed":!left||m.wkts===WKTS?"Innings over":`${bat?me:cpu} need ${plural(need,"run")} from ${plural(left,"ball")}`;
  const r=st.rec;
- return `<div class="big">${m.runs}/${m.wkts}</div><p style="text-align:center"><b>${bat?"🏏 You are batting":"🎯 You are bowling"}</b> · Overs ${Math.floor(m.balls/6)}.${m.balls%6} of ${OVERS}<br>${chase}<br>This over: ${m.log.join(" ")||"–"}${r?`<br><small>Matches won: ${r.won} of ${r.played}</small>`:""}</p>`}
+ return `<p style="text-align:center;margin:0"><b>${me}${m.teams?" (you)":""} v ${cpu}</b></p><div class="big">${m.runs}/${m.wkts}</div><p style="text-align:center"><b>${bat?"🏏 You are batting":"🎯 You are bowling"}</b> · Overs ${Math.floor(m.balls/6)}.${m.balls%6} of ${OVERS}<br>${chase}<br>This over: ${m.log.join(" ")||"–"}${r?`<br><small>Matches won: ${r.won} of ${r.played}</small>`:""}</p>`}
 function turn(){const m=st.m,bat=m.side==="bat";
  el("cbody").innerHTML=board(m)+`<p style="text-align:center"><b>Pick your ${bat?"shot":"delivery"}.</b><br><small>⭐ = how hard the question is.<br>${bat?"Bigger shot = more runs, more risk if you get it wrong.":"Right answer: chance of a wicket. Wrong gives away runs."}</small></p>`;
  menu(bat?some(SHOTS).map(s=>[`${s[0]} ${stars_(level(SHOTS,s))}\n${plural(s[1],"run")} · risk ${pct(s[2])}`,()=>ask(s)]):some(BOWL).map(d=>[`${d[0]} ${stars_(level(BOWL,d))}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>ask(d)]))}
@@ -152,17 +157,21 @@ function ball(pick,ok,right){const m=st.m,[name,a,b]=pick;let msg,got=0,out=fals
   m.row=out?(m.row||0)+1:0;if(m.row===3)msg="HAT-TRICK! 🎩"
  }
  m.balls++;m.left--;m.runs+=got;m.overRuns+=got;if(out)m.wkts++;m.log.push(out?"W":got||"•");
+ const s=stats();
+ if(m.side==="bat"){if(got===6)s.sixes++;if(got===4)s.fours++}else{if(out)s.wkts++;if(out&&m.row===3)s.hats++}
  const done=m.balls===BALLS||m.wkts===WKTS||!!(m.first&&m.runs>m.first.runs);
  if(done)m.left=0;
- let end="",view=board(m);
+ let end="",view=board(m);const[me,cpu]=names(m);
+ if(done&&m.side==="bat")s.high=Math.max(s.high,m.runs);
  if(m.side==="bowl"&&m.log.length===6&&m.overRuns===0)end+="<p>Maiden over! 👏</p>";
  if(done&&!m.first){
-  end+=`<p><b>Innings over: ${m.runs}/${m.wkts}.</b><br>${m.side==="bat"?`Now bowl. Computer needs ${m.runs+1} to win.`:`Now bat. You need ${m.runs+1} to win.`}</p>`;
-  st.m={side:m.side==="bat"?"bowl":"bat",balls:0,runs:0,wkts:0,left:0,log:[],overRuns:0,first:{runs:m.runs,wkts:m.wkts}};
+  end+=`<p><b>Innings over: ${m.runs}/${m.wkts}.</b><br>${m.side==="bat"?`Now bowl. ${cpu} need ${m.runs+1} to win.`:`Now bat. You need ${m.runs+1} to win.`}</p>`;
+  st.m={side:m.side==="bat"?"bowl":"bat",balls:0,runs:0,wkts:0,left:0,log:[],overRuns:0,teams:m.teams,first:{runs:m.runs,wkts:m.wkts}};
  }else if(done){
-  const you=m.side==="bat"?m.runs:m.first.runs,cpu=m.side==="bat"?m.first.runs:m.runs,r=st.rec||(st.rec={won:0,played:0});
-  r.played++;if(you>cpu)r.won++;st.m=null;view=board(m);
-  end+=`<h2>${you>cpu?"YOU WIN! 🏆":you<cpu?"Computer wins. Rematch? 💪":"It's a TIE! 🤝"}</h2><p>You ${you} · Computer ${cpu}</p>`;
+  const you=m.side==="bat"?m.runs:m.first.runs,them=m.side==="bat"?m.first.runs:m.runs,r=st.rec||(st.rec={won:0,played:0});
+  r.played++;if(you>them)r.won++;if(you===them)s.tied++;
+  s.recent.unshift(`${you>them?"✅ Won":you<them?"❌ Lost":"🤝 Tied"}: ${me} ${you} v ${cpu} ${them}`);s.recent.length=Math.min(s.recent.length,5);st.m=null;view=board(m);
+  end+=`<h2>${you>them?`${me} WIN! 🏆`:you<them?`${cpu} win. Rematch? 💪`:"It's a TIE! 🤝"}</h2><p>${me} ${you} · ${cpu} ${them}</p>`;
  }else if(m.left===0)end+="<p><b>Over complete.</b> Match saved.</p>";
  const stop=done||m.left===0;
  save();refresh();
@@ -174,9 +183,19 @@ function startOver(){const m=st.m;st.used++;m.left=Math.min(6,BALLS-m.balls);m.l
 el("cricketBtn").onclick=()=>{if(!open_()&&ready()<1)return;show("cricket");
  if(open_())return turn();
  if(st.m)return startOver();
- el("cbody").innerHTML=`<h2 style="text-align:center">Toss time! ${OVERS} overs each side.</h2><p style="text-align:center">You vs Computer. What will you do first?</p>`;
- const go=side=>()=>{st.m={side,balls:0,runs:0,wkts:0,left:0,log:[],first:null};startOver()};
- btns([["🏏 Bat first",go("bat"),"primary"],["🎯 Bowl first",go("bowl"),"primary"]])};
+ chooseType()};
+function ask_(title,list){el("cbody").innerHTML=`<h2 style="text-align:center">${title}</h2>`;menu(list)}
+function chooseType(){ask_(`New match: ${OVERS} overs each side`,Object.keys(TEAMS).map(k=>[k,()=>chooseTeam(k),"primary"]))}
+function chooseTeam(k){ask_("Pick your team",TEAMS[k].map(t=>[t,()=>chooseRival(k,t)]).concat([["← Back",chooseType]]))}
+function chooseRival(k,me){const others=TEAMS[k].filter(t=>t!==me);
+ ask_("Who are you playing?",[["🎲 Surprise me",()=>toss([me,mix(others)[0]]),"primary"]].concat(others.map(t=>[t,()=>toss([me,t])]),[["← Back",()=>chooseTeam(k)]]))}
+function toss(teams){const go=side=>()=>{st.m={side,balls:0,runs:0,wkts:0,left:0,log:[],first:null,teams};startOver()};
+ ask_(`Toss time! ${teams[0]} v ${teams[1]}`,[["🏏 Bat first",go("bat"),"primary"],["🎯 Bowl first",go("bowl"),"primary"]])}
+function showStats(){const s=stats(),r=st.rec||{won:0,played:0},lost=r.played-r.won-s.tied;
+ const box=(v,l)=>`<div class="card" style="text-align:center"><div class="big">${v}</div>${l}</div>`;
+ show("cricket");el("cbody").innerHTML=`<h2 style="text-align:center">📊 Cricket stats</h2><div class="grid">${box(r.played,"matches")}${box(r.won,"won")}${box(lost,"lost")}${box(s.tied,"tied")}${box(s.sixes,"sixes hit")}${box(s.fours,"fours hit")}${box(s.wkts,"wickets taken")}${box(s.hats,"hat-tricks")}${box(s.high,"highest score")}</div>`+
+  (s.recent.length?`<h2>Last matches</h2><ul>${s.recent.map(x=>`<li>${x}</li>`).join("")}</ul>`:"<p>Finish a match to see it here.</p>")}
+el("statsBtn").onclick=showStats;
 el("cquit").onclick=leave;
 window.cricket={add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();return Math.floor(st.right/NEED)>was},refresh,ready};
 refresh();
