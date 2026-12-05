@@ -28,14 +28,27 @@ function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Roc
  if(left())button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
 function launch(){if(!left())return intro();if(st.day!==today()){st.day=today();st.trips=0}st.trips++;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
- body().innerHTML=`<div id="rtop" style="display:flex;justify-content:space-between"><span id="rfuel"></span><span id="rwhere"></span></div>
- <div style="position:relative;height:84px;margin:6px 14px"><div id="rship" style="position:absolute;top:0;font-size:34px;transition:left .6s;transform:translateX(-50%)"><span style="display:inline-block;transform:rotate(45deg)">🚀</span></div>
- ${STOPS.map((s,k)=>`<span style="position:absolute;top:48px;left:${k*10}%;transform:translateX(-50%);font-size:24px">${s[0]}</span>`).join("")}</div>
+ /* questions on the left, the climb to deep space on the right */
+ body().innerHTML=`<div id="rtop" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px"><span id="rfuel"></span><span id="rwhere"></span></div>
+ <div style="display:flex;gap:12px;margin-top:8px">
+ <div style="flex:1;min-width:0">
  <div style="height:14px;border:2px solid var(--line);border-radius:8px;overflow:hidden"><div id="rtime" style="height:100%;background:var(--blue)"></div></div>
- <div class="big" id="rq"></div><div class="big" id="rans" style="min-height:1.4em;color:var(--blue)"></div><p id="rmsg" role="status" style="text-align:center;min-height:1.5em"></p><div id="rpad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:0 auto"></div>`;
+ <div class="big" id="rq"></div><div class="big" id="rans" style="min-height:1.4em;color:var(--blue)"></div><p id="rmsg" role="status" style="text-align:center;min-height:3em"></p><div id="rpad" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:340px;margin:0 auto"></div>
+ </div>
+ <div id="rsky" aria-hidden="true" style="position:relative;flex:0 0 clamp(96px,24%,170px);min-height:540px;border-radius:16px;overflow:hidden;background:radial-gradient(#fff9 1px,transparent 1.5px) 0 0/34px 41px,linear-gradient(#070b1f,#1d2b5c)">
+ ${STOPS.map((st_,k)=>`<span style="position:absolute;left:${spot(k).x}%;bottom:${spot(k).y}%;transform:translate(-50%,50%);font-size:30px">${st_[0]}</span>`).join("")}
+ <div id="rship" style="position:absolute;transform:translate(-50%,50%);margin-bottom:26px;font-size:40px;line-height:1"><span style="display:inline-block;transform:rotate(-45deg)">🚀</span></div>
+ </div></div>`;
  ["1","2","3","4","5","6","7","8","9","⌫","0"].forEach(k=>{const b=button(el("rpad"),k,"",()=>press(k));b.style.fontSize="28px"});
  ask()}
-function status(){el("rfuel").textContent="Fuel "+"⛽".repeat(fuel);el("rwhere").textContent=`At ${STOPS[at][1]}`;el("rship").style.left=at*10+"%"}
+/* stops zig-zag upwards so every move is a real hop */
+const spot=k=>({x:k%2?70:30,y:4+k*8.6});
+const still=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+/* crouch, leap in a high arc, land with a little bounce */
+function jump(from,to){const ship=el("rship");if(!ship.animate||still())return;const p=spot(from),n=spot(to),at_=(x,y,t)=>({left:x+"%",bottom:y+"%",transform:`translate(-50%,50%) ${t}`});
+ ship.animate([at_(p.x,p.y,"scale(1,1)"),{...at_(p.x,p.y,"scale(1.25,.7)"),offset:.15},{...at_((p.x+n.x)/2,n.y+8,"scale(1.5,1.5)"),offset:.55},{...at_(n.x,n.y,"scale(1.2,.75)"),offset:.85},{...at_(n.x,n.y+2,"scale(1,1)"),offset:.93},at_(n.x,n.y,"scale(1,1)")],{duration:950,easing:"ease-in-out"})}
+function wobble(){const ship=el("rship");if(!ship.animate||still())return;ship.animate([-14,12,-9,6,0].map(d=>({transform:`translate(-50%,50%) rotate(${d}deg)`})),{duration:500})}
+function status(){el("rfuel").textContent="Fuel "+"⛽".repeat(fuel);el("rwhere").textContent=`At ${STOPS[at][1]}`;const ship=el("rship");ship.style.left=spot(at).x+"%";ship.style.bottom=spot(at).y+"%"}
 function ask(){if(!ops.length)ops=shuf(["+","−","×","÷"]);const stage=at<3?0:at<5?1:at<HARD_FROM?2:3;limit=stage===3?HARD_SECONDS:SECONDS;q=question(ops.pop(),stage);typed="";no++;status();
  el("rq").textContent=q.text;el("rans").textContent="?";el("rmsg").textContent=stage===3?`🔥 Challenge question: ${limit} seconds`:"";
  const bar=el("rtime");bar.style.transition="none";bar.style.width="100%";bar.offsetWidth;bar.style.transition=`width ${limit}s linear`;bar.style.width="0%";
@@ -46,14 +59,14 @@ function press(k){if(!live)return;typed=k==="⌫"?typed.slice(0,-1):typed+k;el("
 function answer(ok,why){if(!live)return;stop();
  const bar=el("rtime");bar.style.width=getComputedStyle(bar).width;bar.style.transition="none";
  logAnswer({attempt:mission,subject:"Maths",topic:"Mental maths",round:"Rocket",no,skill:q.skill,question:q.text,correct:ok,secs:Math.round((Date.now()-since)/1000)});
- if(ok)at++;else fuel--;status();
+ if(ok)at++;else fuel--;status();if(ok)jump(at-1,at);else wobble();
  el("rmsg").textContent=ok?`Jump! 🚀 Welcome to ${STOPS[at][1]}.`:`${why} ${q.text} = ${q.ans}`;
  if(ok){st.right=(st.right||0)+1;
   if(st.right%STAR_EVERY===0&&window.cricket){const over=cricket.add(STARS);el("rmsg").textContent+=` +${STARS} ⭐${over?" 🏏 You earned an over!":""}`}}
  if(at>st.best)st.best=at;
  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  const won=at===STOPS.length-1,over=won||!fuel;
- timer=setTimeout(over?()=>end(won):ask,ok?900:2200)}
+ timer=setTimeout(over?()=>end(won):ask,ok?1200:2200)}
 function end(won){body().innerHTML=`<h2 style="text-align:center">${won?"MISSION COMPLETE! 🌌🏆":"Out of fuel! ⛽"}</h2><p style="text-align:center">You reached <b>${STOPS[at][1]}</b> ${STOPS[at][0]} (${at} of ${STOPS.length-1} jumps).</p><p style="text-align:center">${leftText()}</p><div class="actions"></div>`;
  if(left())button(body().querySelector(".actions"),"Fly again 🚀","primary",launch)}
 addEventListener("keydown",e=>{if(el("rocket").hidden)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("⌫")});
