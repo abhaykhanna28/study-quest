@@ -9,7 +9,7 @@ const WORLD={
 "North America":parse("US|United States|Washington, D.C.;CA|Canada|Ottawa;MX|Mexico|Mexico City;CU|Cuba|Havana;JM|Jamaica|Kingston;HT|Haiti|Port-au-Prince;DO|Dominican Republic|Santo Domingo;GT|Guatemala|Guatemala City;HN|Honduras|Tegucigalpa;SV|El Salvador|San Salvador;NI|Nicaragua|Managua;CR|Costa Rica|San José;PA|Panama|Panama City;BS|Bahamas|Nassau;TT|Trinidad and Tobago|Port of Spain;BZ|Belize|Belmopan;BB|Barbados|Bridgetown"),
 "South America":parse("BR|Brazil|Brasília;AR|Argentina|Buenos Aires;CL|Chile|Santiago;PE|Peru|Lima;CO|Colombia|Bogotá;EC|Ecuador|Quito;VE|Venezuela|Caracas;UY|Uruguay|Montevideo;PY|Paraguay|Asunción;GY|Guyana|Georgetown;SR|Suriname|Paramaribo"),
 "Oceania":parse("AU|Australia|Canberra;NZ|New Zealand|Wellington;FJ|Fiji|Suva;PG|Papua New Guinea|Port Moresby;WS|Samoa|Apia;TO|Tonga|Nukuʻalofa;VU|Vanuatu|Port Vila;SB|Solomon Islands|Honiara")};
-const TRIP=8,KEY="tour-v1",el=id=>document.getElementById(id);
+const TRIP=8,DAILY=3 /* trips per day; a trip counts once started */,KEY="tour-v1",el=id=>document.getElementById(id);
 const flag=code=>[...code].map(c=>String.fromCodePoint(0x1F1E6+c.charCodeAt(0)-65)).join("");
 /* st.k[code] = {c: capital known, f: flag known, miss: got it wrong last time} */
 let st={k:{}};try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
@@ -17,6 +17,9 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 const know=code=>st.k[code]||(st.k[code]={});
 const stamped=x=>{const k=st.k[x[0]];return!!(k&&k.c&&k.f)};
 const count=name=>WORLD[name].filter(stamped).length;
+const today=()=>new Date().toDateString();
+const left=()=>Math.max(0,DAILY-(st.day===today()?st.trips||0:0));
+const leftText=()=>left()?`Trips left today: ${left()} of ${DAILY}`:"That's all your trips for today. See you tomorrow! 👋";
 let place,queue,again,asked,right,total,trip,since;
 const body=()=>el("tbox");
 function add(tag,text,box=body()){const n=document.createElement(tag);n.textContent=text;box.append(n);return n}
@@ -24,12 +27,13 @@ function row(){const d=add("div","");d.className="opts";d.style.justifyContent="
 function button(box,text,fn,cls){const b=add("button",text,box);b.className=cls||"";b.onclick=fn;return b}
 const centre=n=>(n.style.textAlign="center",n);
 function menu(){body().innerHTML="";centre(add("h2","🌍 World Tour"));centre(add("p","Pick a continent. Get a country's capital AND flag right to earn its passport stamp."));
- const d=row();Object.keys(WORLD).forEach(n=>button(d,`${n} · ${count(n)}/${WORLD[n].length} 🛂`,()=>start(n)));button(row(),"📘 My passport",passport,"primary")}
+ centre(add("p",leftText()));
+ const d=row();Object.keys(WORLD).forEach(n=>button(d,`${n} · ${count(n)}/${WORLD[n].length} 🛂`,()=>start(n)).disabled=!left());button(row(),"📘 My passport",passport,"primary")}
 function passport(){body().innerHTML="";centre(add("h2","📘 My passport"));
  Object.keys(WORLD).forEach(n=>{add("h2",`${n}: ${count(n)} of ${WORLD[n].length}`);const p=add("p",WORLD[n].filter(stamped).map(x=>`${flag(x[0])} ${x[1]}`).join("  ·  ")||"No stamps yet.")});
  button(row(),"← Back",menu)}
 /* missed countries first, then half-stamped ones, then new ones, then revision */
-function start(name){place=name;const rank=x=>{const k=st.k[x[0]]||{};return k.miss?0:stamped(x)?3:k.c||k.f?1:2};
+function start(name){if(!left())return menu();if(st.day!==today()){st.day=today();st.trips=0}st.trips++;save();place=name;const rank=x=>{const k=st.k[x[0]]||{};return k.miss?0:stamped(x)?3:k.c||k.f?1:2};
  queue=shuf(WORLD[name]).sort((a,b)=>rank(a)-rank(b)).slice(0,TRIP);queue=shuf(queue);again=new Set();asked=0;right=0;total=queue.length;trip=Date.now();next()}
 function next(){if(!queue.length)return end();
  const x=queue.shift(),[code,country,capital]=x,k=know(code);
@@ -50,7 +54,8 @@ function answer(x,about,style,ok,q,label,d,chosen){const[code,country,capital]=x
  centre(add("p",ok?(!before&&stamped(x)?`Correct! 🛂 ${country} is stamped in your passport!`:"Correct! 🎉"):`Good try. ${flag(code)} ${country}: capital ${capital}.${again.has(code)&&queue.includes(x)?" It will come back.":""}`));
  button(row(),queue.length?"Next stop →":"Finish trip →",next,"primary")}
 function end(){body().innerHTML="";centre(add("h2","🛬 Trip complete!"));centre(add("p",`${right} of ${asked} right. ${place}: ${count(place)} of ${WORLD[place].length} stamps.`));
- const d=row();button(d,"Fly again ✈️",()=>start(place),"primary");button(d,"Another continent",menu)}
+ centre(add("p",leftText()));
+ const d=row();if(left()){button(d,"Fly again ✈️",()=>start(place),"primary");button(d,"Another continent",menu)}else button(d,"📘 My passport",passport,"primary")}
 el("tourBtn").onclick=()=>{show("tour");menu()};
 el("tquit").onclick=()=>{subject=null;home()};
 window.tour={WORLD,flag};

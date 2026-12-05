@@ -3,6 +3,7 @@
 const SECONDS=8,HARD_SECONDS=15; /* time per question: change here */
 const HARD_FROM=7; /* the last jumps are challenge questions */
 const STAR_EVERY=8,STARS=2; /* cricket stars: STARS for every STAR_EVERY right answers, counted across trips */
+const DAILY=3; /* trips per day; a trip counts once launched */
 const FUEL=3,KEY="rocket-v1",el=id=>document.getElementById(id);
 const STOPS=[["🌍","Earth"],["🌕","the Moon"],["🔴","Mars"],["☄️","the Asteroid Belt"],["🟠","Jupiter"],["🪐","Saturn"],["🟢","Uranus"],["🔵","Neptune"],["⚪","Pluto, a dwarf planet"],["✨","the Kuiper Belt"],["🌌","deep space"]];
 /* questions get harder as the rocket travels: stage 0, 1, 2, then 3 = challenge */
@@ -16,13 +17,17 @@ function question(op,stage){let a,b;
  a=stage===0?R(2,5):stage===1?R(3,9):R(6,12);b=R(2,stage===0?6:stage===1?9:12);
  return op==="×"?{text:`${a} × ${b}`,ans:a*b,skill:"Mental multiplication"}:{text:`${a*b} ÷ ${a}`,ans:b,skill:"Mental division"}}
 let st={best:0};try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+const today=()=>new Date().toDateString();
+const left=()=>Math.max(0,DAILY-(st.day===today()?st.trips||0:0));
+const leftText=()=>left()?`Trips left today: <b>${left()}</b> of ${DAILY}`:"That's all your trips for today. See you tomorrow! 👋";
 let at,fuel,no,limit,q,typed,since,timer,ops=[],mission,live=false;
 function stop(){clearTimeout(timer);live=false}
 const body=()=>el("rbox");
 function button(box,text,cls,fn){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;box.append(b);return b}
-function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>Every ${STAR_EVERY} right answers = ${STARS} ⭐ for cricket (${(st.right||0)%STAR_EVERY} of ${STAR_EVERY} so far).<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}</p><div class="actions"></div>`;
- button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
-function launch(){at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
+function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>Every ${STAR_EVERY} right answers = ${STARS} ⭐ for cricket (${(st.right||0)%STAR_EVERY} of ${STAR_EVERY} so far).<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}<br>${leftText()}</p><div class="actions"></div>`;
+ if(left())button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
+function launch(){if(!left())return intro();if(st.day!==today()){st.day=today();st.trips=0}st.trips++;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
+ at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
  body().innerHTML=`<div id="rtop" style="display:flex;justify-content:space-between"><span id="rfuel"></span><span id="rwhere"></span></div>
  <div style="position:relative;height:84px;margin:6px 14px"><div id="rship" style="position:absolute;top:0;font-size:34px;transition:left .6s;transform:translateX(-50%)"><span style="display:inline-block;transform:rotate(45deg)">🚀</span></div>
  ${STOPS.map((s,k)=>`<span style="position:absolute;top:48px;left:${k*10}%;transform:translateX(-50%);font-size:24px">${s[0]}</span>`).join("")}</div>
@@ -49,8 +54,8 @@ function answer(ok,why){if(!live)return;stop();
  try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  const won=at===STOPS.length-1,over=won||!fuel;
  timer=setTimeout(over?()=>end(won):ask,ok?900:2200)}
-function end(won){body().innerHTML=`<h2 style="text-align:center">${won?"MISSION COMPLETE! 🌌🏆":"Out of fuel! ⛽"}</h2><p style="text-align:center">You reached <b>${STOPS[at][1]}</b> ${STOPS[at][0]} (${at} of ${STOPS.length-1} jumps).</p><div class="actions"></div>`;
- button(body().querySelector(".actions"),"Fly again 🚀","primary",launch)}
+function end(won){body().innerHTML=`<h2 style="text-align:center">${won?"MISSION COMPLETE! 🌌🏆":"Out of fuel! ⛽"}</h2><p style="text-align:center">You reached <b>${STOPS[at][1]}</b> ${STOPS[at][0]} (${at} of ${STOPS.length-1} jumps).</p><p style="text-align:center">${leftText()}</p><div class="actions"></div>`;
+ if(left())button(body().querySelector(".actions"),"Fly again 🚀","primary",launch)}
 addEventListener("keydown",e=>{if(el("rocket").hidden)return;if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("⌫")});
 el("rocketBtn").onclick=()=>{show("rocket");intro()};
 el("rquit").onclick=()=>{stop();subject=null;home()};
