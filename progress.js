@@ -17,13 +17,13 @@ function draw(rows){
   const days=new Set(a.map(x=>new Date(x.t).toDateString()));let streak=0;const d=new Date();
   if(!days.has(today))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
   const weak=[...group(a,x=>`${x.subject} · ${x.topic} · ${x.skill}`)].map(([k,l])=>{const s=stat(l);return[k,s.n-s.right,s.n]}).filter(x=>x[1]).sort((p,q)=>q[1]/q[2]-p[1]/p[2]||q[1]-p[1]).slice(0,8);
-  const byDay=[...group(a,x=>fmt(x.t,{weekday:"short",day:"numeric",month:"short"}))].reverse().slice(0,14);
+  const byDay=[...group(a,x=>fmt(x.t,{weekday:"short",day:"numeric",month:"short"})+"|"+x.subject)].reverse().slice(0,20);
   const rounds=[...group(a,x=>String(x.attempt))].reverse().slice(0,20);
   $("body").innerHTML=`<div class="nums">${box("today",a.filter(x=>new Date(x.t).toDateString()===today))}${box("in 7 days",a.filter(x=>x.t>week))}${box("in all",a)}<div><b>🔥 ${streak}</b>day streak</div></div>`
    +"<h2>Needs practice</h2>"+(weak.length?table(["Skill","Missed"],weak.map(w=>[w[0],`${w[1]} of ${w[2]}`])):"<p>Nothing missed. 🎉</p>")
-   +"<h2>Recent misses</h2>"+table(["When","Question"],a.filter(x=>!x.ok).reverse().slice(0,15).map(x=>[fmt(x.t,{day:"numeric",month:"short"}),x.q]))
-   +"<h2>Day by day</h2>"+table(["Day","Questions","First try","Time"],byDay.map(([k,l])=>{const s=stat(l);return[k,s.n,pct(s),took(s.secs)]}))
-   +"<h2>Rounds</h2>"+table(["When","Round","Right","Time"],rounds.map(([,l])=>{const s=stat(l);return[fmt(l[0].t,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}),`${l[0].topic} · ${l[0].round}`,`${s.right}/${s.n}`,took(s.secs)]}));
+   +"<h2>Recent misses</h2>"+table(["When","Subject","Question"],a.filter(x=>!x.ok).reverse().slice(0,15).map(x=>[fmt(x.t,{day:"numeric",month:"short"}),x.subject,x.q]))
+   +"<h2>Day by day</h2>"+table(["Day","Subject","Questions","First try","Time"],byDay.map(([k,l])=>{const s=stat(l);return[k.split("|")[0],l[0].subject,s.n,pct(s),took(s.secs)]}))
+   +"<h2>Rounds</h2>"+table(["When","Subject","Round","Right","Time"],rounds.map(([,l])=>{const s=stat(l);return[fmt(l[0].t,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}),l[0].subject,`${l[0].topic} · ${l[0].round}`,`${s.right}/${s.n}`,took(s.secs)]}));
 }
 async function load(){
   $("msg").textContent="Loading…";
