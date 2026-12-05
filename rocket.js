@@ -2,6 +2,7 @@
 (()=>{
 const SECONDS=8,HARD_SECONDS=15; /* time per question: change here */
 const HARD_FROM=7; /* the last jumps are challenge questions */
+const STAR_EVERY=8,STARS=2; /* cricket stars: STARS for every STAR_EVERY right answers, counted across trips */
 const FUEL=3,KEY="rocket-v1",el=id=>document.getElementById(id);
 const STOPS=[["🌍","Earth"],["🌕","the Moon"],["🔴","Mars"],["☄️","the Asteroid Belt"],["🟠","Jupiter"],["🪐","Saturn"],["🟢","Uranus"],["🔵","Neptune"],["⚪","Pluto, a dwarf planet"],["✨","the Kuiper Belt"],["🌌","deep space"]];
 /* questions get harder as the rocket travels: stage 0, 1, 2, then 3 = challenge */
@@ -19,7 +20,7 @@ let at,fuel,no,limit,q,typed,since,timer,ops=[],mission,live=false;
 function stop(){clearTimeout(timer);live=false}
 const body=()=>el("rbox");
 function button(box,text,cls,fn){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;box.append(b);return b}
-function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}</p><div class="actions"></div>`;
+function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>Every ${STAR_EVERY} right answers = ${STARS} ⭐ for cricket (${(st.right||0)%STAR_EVERY} of ${STAR_EVERY} so far).<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}</p><div class="actions"></div>`;
  button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
 function launch(){at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
  body().innerHTML=`<div id="rtop" style="display:flex;justify-content:space-between"><span id="rfuel"></span><span id="rwhere"></span></div>
@@ -42,7 +43,10 @@ function answer(ok,why){if(!live)return;stop();
  logAnswer({attempt:mission,subject:"Maths",topic:"Mental maths",round:"Rocket",no,skill:q.skill,question:q.text,correct:ok,secs:Math.round((Date.now()-since)/1000)});
  if(ok)at++;else fuel--;status();
  el("rmsg").textContent=ok?`Jump! 🚀 Welcome to ${STOPS[at][1]}.`:`${why} ${q.text} = ${q.ans}`;
- if(at>st.best){st.best=at;try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}}
+ if(ok){st.right=(st.right||0)+1;
+  if(st.right%STAR_EVERY===0&&window.cricket){const over=cricket.add(STARS);el("rmsg").textContent+=` +${STARS} ⭐${over?" 🏏 You earned an over!":""}`}}
+ if(at>st.best)st.best=at;
+ try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}
  const won=at===STOPS.length-1,over=won||!fuel;
  timer=setTimeout(over?()=>end(won):ask,ok?900:2200)}
 function end(won){body().innerHTML=`<h2 style="text-align:center">${won?"MISSION COMPLETE! 🌌🏆":"Out of fuel! ⛽"}</h2><p style="text-align:center">You reached <b>${STOPS[at][1]}</b> ${STOPS[at][0]} (${at} of ${STOPS.length-1} jumps).</p><div class="actions"></div>`;
