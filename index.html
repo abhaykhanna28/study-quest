@@ -67,7 +67,8 @@ svg{width:100%;height:auto;touch-action:manipulation}
 
 <section id="play" hidden>
 <div class="bar"><button id="back">← Rounds</button><span id="count"></span><span id="stars"></span></div>
-<div class="card">
+<div class="card" id="fun" hidden></div>
+<div class="card" id="qcard">
 <div id="q"></div>
 <div id="area"></div>
 <div id="pad" hidden></div>
@@ -155,7 +156,7 @@ function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=
   const wait=resting(t,r.id),note=wait?`<small>🔒 Finish ${wait} other round${wait>1?"s":""} first</small>`:status(t.id,r.id).weak?"<small>💪 Needs practice: play any time</small>":"";
   const c=card(r.name,r.sub,(done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"")+note,()=>start(r),r.id==="tricky"?"tricky":"");if(wait){c.disabled=true;c.style.opacity=.5}g.append(c)});show("home")}
 $("up").onclick=()=>{if(!topic)subject=null;home()};
-function start(r){round=r;qs=shuf(r.make());i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");load()}
+function start(r){round=r;qs=shuf(r.make());i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");if(window.fun)fun.reset();load()}
 function load(){const q=qs[i];tries=0;active=null;since=Date.now();$("pad").hidden=true;$("fb").hidden=true;$("next").hidden=true;$("check").hidden=false;$("q").innerHTML=q.q;$("count").textContent=`Question ${i+1} of ${qs.length} · worth ${"★".repeat(q.level||1)}`;$("stars").textContent="★ "+stars;$("area").style.pointerEvents="";q.render($("area"));wipe()}
 function feedback(ok,html){const f=$("fb");f.hidden=false;f.className=ok?"ok":"no";f.innerHTML=html}
 const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<span class="frac"><span>(\d+)<\/span><i><\/i><span>(\d+)<\/span><\/span>/g,"$1/$2").replace(/<div/g," <div");return d.textContent.replace(/\s+/g," ").trim()};
@@ -170,7 +171,7 @@ $("check").onclick=()=>{const q=qs[i],r=q.check();
  if(q.self){feedback(true,`<b>A good answer says:</b> ${q.model}<p>Did yours say this?</p>`);const d=row($("fb"));[["Yes ★",true],["Not quite",false]].forEach(([t,y])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(y)stars+=q.level||1;else missed.push(q);d.remove();finishQ(!y)};d.append(b)});$("check").hidden=true;return}
  if(r){if(!tries)stars+=q.level||1;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
  if(!tries){tries=1;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
-$("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
+$("next").onclick=()=>{if(++i<qs.length){const go=()=>{load();scrollTo(0,0)};if(!(window.fun&&fun.maybe(go)))go();return}
  const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the questions will change.";
  if(unlocked){$("msg").textContent+=" 🏏 You earned an over!";unlocked=false}
  $("bat").hidden=!(window.cricket&&cricket.ready()>0);
@@ -208,6 +209,7 @@ $("roughBtn").onclick=()=>{cv.hidden=!cv.hidden;$("wipe").hidden=cv.hidden;wipe(
 <script src="topics/maths-decimals.js"></script>
 <script src="topics/science-matter.js"></script>
 <script src="cricket.js"></script>
+<script src="facts.js"></script>
 <script>home()</script>
 </body>
 </html>
