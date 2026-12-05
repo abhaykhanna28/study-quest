@@ -31,15 +31,13 @@ table{width:100%;border-collapse:collapse;font-size:16px;background:var(--card)}
 </style>
 <section id="home">
 <header><h1 id="htitle">Study Quest</h1><p id="hsub"></p></header>
-<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="up" hidden>← Back</button><button id="reportBtn">📊 Report card</button></div>
+<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="up" hidden>← Back</button><button id="reportBtn">🌟 My progress</button></div>
 <div id="list"></div>
 </section>
 
 <section id="report" hidden>
-<header><h1>Report card</h1><p>History on this device.</p></header>
-<div class="actions" style="justify-content:flex-start;margin:0"><button id="rback">← Home</button><button id="copy" class="primary">Copy report</button></div>
-<p id="copied" role="status"></p>
-<textarea id="copytext" hidden readonly></textarea>
+<header><h1>My progress</h1><p>Every try makes you stronger.</p></header>
+<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="rback">← Home</button></div>
 <div id="rbody"></div>
 </section>
 
@@ -159,24 +157,19 @@ $("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
  $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";show("done")};
 $("back").onclick=$("home2").onclick=()=>topicHome(topic);$("again").onclick=()=>start(round);
 
-/* ---- report card ---- */
-const when=t=>new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
-const took=s=>s<60?s+" sec":Math.floor(s/60)+" min "+(s%60)+" sec";
-function summary(){const h=history_().reverse(),sk={};h.forEach(a=>Object.entries(a.skills).forEach(([k,[n,w]])=>{const key=a.name.split(" · ").slice(0,2).join(" · ")+" · "+k,s=sk[key]||(sk[key]=[0,0]);s[0]+=n;s[1]+=w}));
- return{h,weak:Object.entries(sk).filter(e=>e[1][1]).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]||b[1][1]-a[1][1]).slice(0,8)}}
-function reportText(){const{h,weak}=summary();let t="STUDY QUEST REPORT ("+when(Date.now())+")\n";
- if(weak.length)t+="\nNeeds practice (missed on first try):\n"+weak.map(([k,[n,w]])=>`- ${k}: ${w} of ${n}`).join("\n")+"\n";
- t+="\nRecent rounds:\n"+h.slice(0,10).map(a=>`- ${when(a.id)} | ${a.name} | ${a.stars}/${a.total} stars | ${took(a.secs)}${a.done<a.total?` | stopped at ${a.done}`:""}${a.missed.length?"\n    Missed: "+a.missed.join("; "):""}`).join("\n");return t}
-function report(){const{h,weak}=summary(),el=$("rbody");$("copied").textContent="";$("copytext").hidden=true;$("copy").disabled=!h.length;
- if(!h.length){el.innerHTML="<p>No attempts yet. Finish a question and it will show up here.</p>";show("report");return}
- const q=h.reduce((s,a)=>s+a.done,0),st=h.reduce((s,a)=>s+a.stars,0),secs=h.reduce((s,a)=>s+a.secs,0);
- const table=(head,rows)=>"<table><tr>"+head.map(x=>`<th>${x}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
- el.innerHTML=`<p><b>${q}</b> questions · <b>${Math.round(st/q*100)}%</b> right first time · <b>${took(secs)}</b> practising</p><h2>Needs practice</h2>`+
- (weak.length?table(["Skill","Missed"],weak.map(([k,[n,w]])=>[k,`${w} of ${n}`])):"<p>Nothing missed yet. 🎉</p>")+
- "<h2>Attempts</h2>"+table(["When","Round","Score","Time"],h.slice(0,50).map(a=>[when(a.id),a.name,`${a.stars}/${a.total}`+(a.done<a.total?` (stopped at ${a.done})`:""),took(a.secs)]));show("report")}
+/* ---- my progress (child view: stars, streak, what to practise) ---- */
+const day=t=>new Date(t).toDateString();
+function report(){const h=history_(),el=$("rbody");
+ if(!h.length){el.innerHTML="<p>No stars yet. Play a round and they will show up here. ⭐</p>";show("report");return}
+ const stars_=h.reduce((s,a)=>s+a.stars,0),q=h.reduce((s,a)=>s+a.done,0),days=new Set(h.map(a=>day(a.id)));
+ let streak=0;const d=new Date();if(!days.has(d.toDateString()))d.setDate(d.getDate()-1);while(days.has(d.toDateString())){streak++;d.setDate(d.getDate()-1)}
+ const sk={};h.slice(-30).forEach(a=>Object.entries(a.skills).forEach(([k,[n,w]])=>{const s=sk[k]||(sk[k]=[0,0]);s[0]+=n;s[1]+=w}));
+ const next=Object.entries(sk).filter(e=>e[1][1]).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]).slice(0,3),strong=Object.entries(sk).filter(e=>e[1][0]>=3&&!e[1][1]).slice(0,4);
+ const box_=(v,l)=>`<div class="card" style="text-align:center"><div class="big">${v}</div>${l}</div>`,list=a=>"<ul>"+a.map(([k])=>`<li>${esc(k)}</li>`).join("")+"</ul>";
+ el.innerHTML=`<div class="grid">${box_("⭐ "+stars_,"stars earned")}${box_("🔥 "+streak,streak===1?"day in a row":"days in a row")}${box_(q,"questions solved")}</div>`+
+ (next.length?"<h2>🎯 Practise next</h2>"+list(next):"<h2>🎉 Nothing tricky right now!</h2>")+(strong.length?"<h2>💪 You're strong at</h2>"+list(strong):"");show("report")}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 $("reportBtn").onclick=report;$("rback").onclick=()=>{subject=null;home()};
-$("copy").onclick=async()=>{const t=reportText();try{await navigator.clipboard.writeText(t);$("copied").textContent="Copied. Paste it into WhatsApp or iMessage."}catch(e){const a=$("copytext");a.value=t;a.hidden=false;a.select();$("copied").textContent="Select the text below, then copy it."}};
 
 ["7","8","9","⌫","4","5","6","Clear","1","2","3",".","0"].forEach(k=>{const b=document.createElement("button");b.textContent=k;if(k==="0")b.style.gridColumn="span 4";b.onclick=()=>press(k);$("pad").append(b)});
 function press(k){if(!active||$("check").hidden)return;let v=active.val;if(k==="⌫")v=v.slice(0,-1);else if(k==="Clear")v="";else if(v.length<12&&!(k==="."&&v.includes(".")))v+=k;active.val=active.textContent=v}
