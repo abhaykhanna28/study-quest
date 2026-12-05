@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Quest</title>
+<style>
+/* maths exercise book: squared paper, blue ink, red margin, gold stars */
+:root{--paper:#f6f9fd;--grid:#dbe6f3;--card:#fff;--ink:#17254a;--soft:#586488;--blue:#2450c8;--red:#d6455d;--green:#14794a;--gold:#f2b01e;--line:#c9d5e8}
+@media (prefers-color-scheme:dark){:root{--paper:#101728;--grid:#1c2742;--card:#18213a;--ink:#eaf0ff;--soft:#a7b3d4;--blue:#7ea0ff;--red:#ff8296;--green:#5fd39b;--line:#32406a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--paper) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px;color:var(--ink);font:19px/1.45 ui-rounded,"SF Pro Rounded",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 18px;min-height:52px;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+button:focus-visible{outline:3px solid var(--gold)}
+.primary{background:var(--blue);border-color:var(--blue);color:var(--card);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header{border-left:5px solid var(--red);padding-left:14px;margin-bottom:18px}
+h1{margin:0;font-size:36px;line-height:1.1}h2{margin:22px 0 10px;font-size:23px}header p{margin:4px 0 0;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.grid button{text-align:left;display:flex;flex-direction:column;gap:2px}
+.grid b{font-size:21px}.grid small{color:var(--soft);font-size:15px}.grid .best{color:var(--green);font-weight:700}
+.grid .tricky{border-color:var(--gold);border-width:3px}
+table{width:100%;border-collapse:collapse;font-size:16px;background:var(--card)}td,th{border:1px solid var(--line);padding:8px;text-align:left}
+</style>
+<section id="home">
+<header><h1 id="htitle">Study Quest</h1><p id="hsub"></p></header>
+<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="up" hidden>← Back</button><button id="reportBtn">📊 Report card</button></div>
+<div id="list"></div>
+</section>
+
+<section id="report" hidden>
+<header><h1>Report card</h1><p>History on this device.</p></header>
+<div class="actions" style="justify-content:flex-start;margin:0"><button id="rback">← Home</button><button id="copy" class="primary">Copy report</button></div>
+<p id="copied" role="status"></p>
+<textarea id="copytext" hidden readonly></textarea>
+<div id="rbody"></div>
+</section>
+
+<style>
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+#stars{color:var(--gold);font-weight:800;font-size:22px}#count{color:var(--soft)}
+.card{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:20px}
+#q{font-size:23px;font-weight:700}.big{font-size:34px;text-align:center;margin:10px 0;font-variant-numeric:tabular-nums}
+.fields{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;margin:14px 0}
+.box{min-width:84px;min-height:58px;font-size:28px;font-variant-numeric:tabular-nums}.box.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--gold)}
+.box.wide{min-width:240px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;gap:5px}.frac i{display:block;height:3px;background:var(--ink);align-self:stretch}
+span.frac{font-size:.8em;gap:1px;margin:0 3px;line-height:1.1}span.frac i{height:2px}
+.opts{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin:14px 0}.opts button{min-width:110px;font-size:24px}
+.opts button.sel{border-color:var(--blue);background:var(--blue);color:var(--card)}
+#pad{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:420px;margin:12px auto}#pad button{font-size:26px;padding:8px}
+textarea{width:100%;min-height:110px;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:12px;padding:10px}
+svg{width:100%;height:auto;touch-action:manipulation}
+#fb{margin:14px 0;padding:14px 16px;border-radius:12px;border:3px solid}#fb.ok{border-color:var(--green)}#fb.no{border-color:var(--red)}
+.actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#rough{margin-top:16px}#sheet{display:block;width:100%;height:340px;margin-top:8px;border:2px dashed var(--line);border-radius:14px;background:var(--card);touch-action:none}
+</style>
+<section id="play" hidden>
+<div class="bar"><button id="back">← Rounds</button><span id="count"></span><span id="stars"></span></div>
+<div class="card">
+<div id="q"></div>
+<div id="area"></div>
+<div id="pad" hidden></div>
+<div id="fb" hidden role="status"></div>
+<div class="actions"><button id="check" class="primary">Check</button><button id="next" class="primary" hidden>Next →</button></div>
+</div>
+<div id="rough">
+<div class="actions"><button id="roughBtn">✏️ Rough work</button><button id="wipe" hidden>Clear rough work</button></div>
+<canvas id="sheet" hidden></canvas>
+</div>
+</section>
+
+<section id="done" hidden>
+<div class="card" style="text-align:center">
+<h1 id="score"></h1><p id="msg"></p><div id="missed" style="text-align:left"></div>
+<div class="actions"><button id="again" class="primary">Play again (new numbers)</button><button id="home2">All rounds</button></div>
+</div>
+</section>
+</main>
+
+<script src="config.js"></script>
+<script src="log.js"></script>
+<script>
+"use strict";
+const TOPICS=[],addTopic=t=>TOPICS.push(t);
+const $=id=>document.getElementById(id);
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),pick=a=>a[R(0,a.length-1)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=R(0,i);[a[i],a[j]]=[a[j],a[i]]}return a};
+const nz=(a,b)=>{let n;do n=R(a,b);while(n%10===0);return n};
+/* exact decimals: integer n with p places */
+function D(n,p,keep){let s=String(n).padStart(p+1,"0");if(p)s=s.slice(0,-p)+"."+s.slice(-p);if(!keep&&p)s=s.replace(/0+$/,"").replace(/\.$/,"");return s}
+const num=s=>/^(\d+(\.\d*)?|\.\d+)$/.test(s)?Number(s):NaN;
+const same=(a,b)=>Math.abs(a-b)<1e-7;
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const F=(a,b)=>`<span class="frac"><span>${a}</span><i></i><span>${b}</span></span>`;
+const big=s=>`<div class="big">${s}</div>`;
+
+/* ---- answer widgets: each question has render(el) and check() -> true / false / null(incomplete) ---- */
+let active=null;
+function box(cls){const b=document.createElement("button");b.className="box "+(cls||"");b.val="";b.setAttribute("aria-label","answer box");b.onclick=()=>focusBox(b);return b}
+function focusBox(b){if(active)active.classList.remove("on");active=b;b.classList.add("on");$("pad").hidden=false}
+function row(el,...items){const d=document.createElement("div");d.className="fields";items.forEach(i=>d.append(i));el.append(d);return d}
+function typed(q,head,ok,show,why,unit){let b;return{q,show,why,render(el){el.innerHTML=head;b=box("wide");row(el,b,unit||"");focusBox(b)},check(){if(!b.val)return null;return ok(b.val)}}}
+const value=(q,head,n,p,why,unit)=>typed(q,head,s=>same(num(s),n/10**p),D(n,p)+(unit?" "+unit:""),why,unit);
+function choice(q,head,opts,right,why){let sel=null;return{q,why,show:right,render(el){el.innerHTML=head;sel=null;const d=document.createElement("div");d.className="opts";opts.forEach(o=>{const b=document.createElement("button");b.innerHTML=o;b.onclick=()=>{sel=o;[...d.children].forEach(c=>c.classList.toggle("sel",c===b))};d.append(b)});el.append(d)},check(){return sel===null?null:sel===right}}}
+function multi(q,head,opts,why){let set=new Set();return{q,why,show:opts.filter(o=>o[1]).map(o=>o[0]).join(" and "),render(el){el.innerHTML=head;set=new Set();const d=document.createElement("div");d.className="opts";opts.forEach((o,i)=>{const b=document.createElement("button");b.innerHTML=o[0];b.onclick=()=>{set.has(i)?set.delete(i):set.add(i);b.classList.toggle("sel")};d.append(b)});el.append(d)},check(){return set.size?opts.every((o,i)=>o[1]===set.has(i)):null}}}
+function fracBox(){const w=document.createElement("div");w.className="frac";const a=box(),b=box();w.append(a,document.createElement("i"),b);w.a=a;w.b=b;return w}
+function mixed(q,head,whole,n,d,why){let w,f;return{q,why,show:(whole?whole+" ":"")+F(n,d),render(el){el.innerHTML=head;f=fracBox();w=whole?box():null;w?row(el,w,f):row(el,f);focusBox(w||f.a)},check(){if(!f.a.val||!f.b.val||(w&&!w.val))return null;return(!w||+w.val===whole)&&+f.a.val===n&&+f.b.val===d}}}
+function twoFracs(t){const n=t,g=gcd(n,10);let x,y;return{q:`Write two <u>different</u> fractions that are equal to ${D(t,1)}`,why:`${D(t,1)} = ${F(n,10)}. Multiply or divide top and bottom by the same number.`,show:F(n/g,10/g)+" and "+F(n*10,100),render(el){el.innerHTML="";x=fracBox();y=fracBox();row(el,x," and ",y);focusBox(x.a)},check(){const v=[x.a,x.b,y.a,y.b].map(b=>+b.val);if(v.some(k=>!k))return null;const eq=(a,b)=>a*10===t*b;return eq(v[0],v[1])&&eq(v[2],v[3])&&!(v[0]===v[2]&&v[1]===v[3])}}}
+function order(q,vals,asc,why){let got=[];const right=vals.slice().sort((a,b)=>asc?a-b:b-a).map(v=>D(v,3));return{q,why,show:right.join(asc?" < ":" > "),render(el){got=[];el.innerHTML="<p>Tap the numbers in order. Tap Reset to start again.</p>";const out=document.createElement("div");out.className="big";out.textContent="…";const d=document.createElement("div");d.className="opts";vals.forEach(v=>{const b=document.createElement("button");b.textContent=D(v,3);b.onclick=()=>{got.push(D(v,3));b.disabled=true;b.style.opacity=.3;out.textContent=got.join(asc?" < ":" > ")};d.append(b)});const r=document.createElement("button");r.textContent="Reset";r.onclick=()=>{got=[];out.textContent="…";[...d.children].forEach(c=>{c.disabled=false;c.style.opacity=1})};el.append(d,out);row(el,r)},check(){return got.length<vals.length?null:got.join()===right.join()}}}
+function line(read){const t=nz(11,99);let at=null,mark,svg;const X=i=>20+i*7.2;
+ return{q:read?"What number does the arrow show?":`Plot <b>${D(t,1)}</b> on the number line. Tap, then nudge with the arrows.`,why:"Each big mark is 1. Each small mark is 0.1, so count the small marks after the whole number.",show:D(t,1),
+ render(el){at=null;let s='<svg viewBox="0 0 760 100" role="img" aria-label="number line 0 to 10"><path d="M20 60H740" stroke="currentColor" stroke-width="2"/>';for(let i=0;i<=100;i++){const h=i%10===0?18:i%5===0?12:7;s+=`<path d="M${X(i)} ${60-h}V${60+h}" stroke="currentColor" stroke-width="${i%10?1:2.5}"/>`;if(i%10===0)s+=`<text x="${X(i)}" y="96" text-anchor="middle" font-size="18" fill="currentColor">${i/10}</text>`}
+  s+='<path id="mk" d="M0 4V46M-8 34L0 48L8 34" fill="none" stroke="#d6455d" stroke-width="4" visibility="hidden"/></svg>';el.innerHTML=s;svg=el.querySelector("svg");mark=el.querySelector("#mk");
+  const put=i=>{at=Math.max(0,Math.min(100,i));mark.setAttribute("transform",`translate(${X(at)} 0)`);mark.setAttribute("visibility","visible")};
+  if(read){put(t);const b=box("wide");this.b=b;row(el,b);focusBox(b)}else{svg.onclick=e=>{const r=svg.getBoundingClientRect();put(Math.round(((e.clientX-r.left)/r.width*760-20)/7.2))};const l=document.createElement("button"),g=document.createElement("button");l.textContent="◀ nudge";g.textContent="nudge ▶";l.onclick=()=>at!==null&&put(at-1);g.onclick=()=>at!==null&&put(at+1);row(el,l,g)}},
+ check(){if(read)return this.b.val?same(num(this.b.val),t/10):null;return at===null?null:at===t}}}
+function explain(q,model){let t;return{q,self:true,model,render(el){el.innerHTML="";t=document.createElement("textarea");t.placeholder="Write your reason here (or say it aloud, then type a few words)";el.append(t)},check(){return t.value.trim().length<4?null:true}}}
+
+/* ---- game ---- */
+let topic,round,qs,i,stars,tries,missed,attempt,since,subject=null;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const history_=()=>{try{const a=JSON.parse(store.get("report-v1"));return Array.isArray(a)?a:[]}catch(e){return[]}};
+function show(id){["home","report","play","done"].forEach(s=>$(s).hidden=s!==id);scrollTo(0,0)}
+function card(title,sub,extra,fn,cls){const b=document.createElement("button");b.className=cls||"";b.innerHTML=`<b>${title}</b><small>${sub}</small>${extra||""}`;b.onclick=fn;return b}
+function grid(el,heading){if(heading){const h=document.createElement("h2");h.textContent=heading;el.append(h)}const d=document.createElement("div");d.className="grid";el.append(d);return d}
+/* home: subjects -> topics (by class) -> rounds */
+function home(){topic=null;const el=$("list");el.innerHTML="";$("up").hidden=!subject;$("htitle").textContent=subject||"Study Quest";
+ if(!subject){$("hsub").textContent="Pick a subject.";const g=grid(el);[...new Set(TOPICS.map(t=>t.subject))].forEach(s=>{const n=TOPICS.filter(t=>t.subject===s).length;g.append(card(s,n+(n>1?" topics":" topic"),"",()=>{subject=s;home()}))})}
+ else{$("hsub").textContent="Pick a topic.";const mine=TOPICS.filter(t=>t.subject===subject);[...new Set(mine.map(t=>t.grade))].forEach(gr=>{const g=grid(el,gr);mine.filter(t=>t.grade===gr).forEach(t=>g.append(card(t.title,t.rounds.length+" rounds","",()=>topicHome(t))))})}
+ show("home")}
+function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. First-try answers earn a ★.";const g=grid(el),h=history_();
+ t.rounds.forEach(r=>{const done=h.filter(a=>a.topic===t.id&&a.round===r.id&&a.done===a.total).map(a=>a.stars);const old=t.id==="decimals"?parseInt(store.get("dq-"+r.id)):NaN;if(!isNaN(old))done.push(old);
+  g.append(card(r.name,r.sub,done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"",()=>start(r),r.id==="tricky"?"tricky":""))});show("home")}
+$("up").onclick=()=>{if(!topic)subject=null;home()};
+function start(r){round=r;qs=r.make();i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");load()}
+function load(){const q=qs[i];tries=0;active=null;since=Date.now();$("pad").hidden=true;$("fb").hidden=true;$("next").hidden=true;$("check").hidden=false;$("q").innerHTML=q.q;$("count").textContent=`Question ${i+1} of ${qs.length}`;$("stars").textContent="★ "+stars;$("area").style.pointerEvents="";q.render($("area"));wipe()}
+function feedback(ok,html){const f=$("fb");f.hidden=false;f.className=ok?"ok":"no";f.innerHTML=html}
+const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<span class="frac"><span>(\d+)<\/span><i><\/i><span>(\d+)<\/span><\/span>/g,"$1/$2").replace(/<div/g," <div");return d.textContent.replace(/\s+/g," ").trim()};
+/* saved after every question, so a half-finished round still shows */
+function record(q,wrong){const extra=$("area").querySelector(".big"),text=plain(q.q+(extra&&!q.q.includes("big")?" "+extra.outerHTML:"")),secs=Math.min(600,Math.round((Date.now()-since)/1000)),k=q.skill||"Other",s=attempt.skills[k]||(attempt.skills[k]=[0,0]);s[0]++;if(wrong){s[1]++;attempt.missed.push(text)}
+ logAnswer({attempt:attempt.id,subject:topic.subject,topic:topic.title,round:round.name.replace("⚡ ",""),no:i+1,skill:k,question:text,correct:!wrong,secs});
+ attempt.done++;attempt.stars=stars;attempt.secs+=secs;const h=history_().filter(a=>a.id!==attempt.id);h.push(attempt);store.set("report-v1",JSON.stringify(h.slice(-300)))}
+function finishQ(wrong){record(qs[i],wrong);$("check").hidden=true;$("next").hidden=false;$("pad").hidden=true;$("area").style.pointerEvents="none";$("stars").textContent="★ "+stars}
+$("check").onclick=()=>{const q=qs[i],r=q.check();
+ if(r===null){feedback(false,"Fill in your answer first.");return}
+ if(q.self){feedback(true,`<b>A good answer says:</b> ${q.model}<p>Did yours say this?</p>`);const d=row($("fb"));[["Yes ★",true],["Not quite",false]].forEach(([t,y])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(y)stars++;else missed.push(q);d.remove();finishQ(!y)};d.append(b)});$("check").hidden=true;return}
+ if(r){if(!tries)stars++;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
+ if(!tries){tries=1;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
+$("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
+ $("score").textContent=`${stars}/${qs.length} ★`;$("msg").textContent=stars===qs.length?"Perfect round! Take a bow.":stars>=qs.length*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the numbers will change.";
+ $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";show("done")};
+$("back").onclick=$("home2").onclick=()=>topicHome(topic);$("again").onclick=()=>start(round);
+
+/* ---- report card ---- */
+const when=t=>new Date(t).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
+const took=s=>s<60?s+" sec":Math.floor(s/60)+" min "+(s%60)+" sec";
+function summary(){const h=history_().reverse(),sk={};h.forEach(a=>Object.entries(a.skills).forEach(([k,[n,w]])=>{const key=a.name.split(" · ").slice(0,2).join(" · ")+" · "+k,s=sk[key]||(sk[key]=[0,0]);s[0]+=n;s[1]+=w}));
+ return{h,weak:Object.entries(sk).filter(e=>e[1][1]).sort((a,b)=>b[1][1]/b[1][0]-a[1][1]/a[1][0]||b[1][1]-a[1][1]).slice(0,8)}}
+function reportText(){const{h,weak}=summary();let t="STUDY QUEST REPORT ("+when(Date.now())+")\n";
+ if(weak.length)t+="\nNeeds practice (missed on first try):\n"+weak.map(([k,[n,w]])=>`- ${k}: ${w} of ${n}`).join("\n")+"\n";
+ t+="\nRecent rounds:\n"+h.slice(0,10).map(a=>`- ${when(a.id)} | ${a.name} | ${a.stars}/${a.total} stars | ${took(a.secs)}${a.done<a.total?` | stopped at ${a.done}`:""}${a.missed.length?"\n    Missed: "+a.missed.join("; "):""}`).join("\n");return t}
+function report(){const{h,weak}=summary(),el=$("rbody");$("copied").textContent="";$("copytext").hidden=true;$("copy").disabled=!h.length;
+ if(!h.length){el.innerHTML="<p>No attempts yet. Finish a question and it will show up here.</p>";show("report");return}
+ const q=h.reduce((s,a)=>s+a.done,0),st=h.reduce((s,a)=>s+a.stars,0),secs=h.reduce((s,a)=>s+a.secs,0);
+ const table=(head,rows)=>"<table><tr>"+head.map(x=>`<th>${x}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+r.map(c=>`<td>${esc(c)}</td>`).join("")+"</tr>").join("")+"</table>";
+ el.innerHTML=`<p><b>${q}</b> questions · <b>${Math.round(st/q*100)}%</b> right first time · <b>${took(secs)}</b> practising</p><h2>Needs practice</h2>`+
+ (weak.length?table(["Skill","Missed"],weak.map(([k,[n,w]])=>[k,`${w} of ${n}`])):"<p>Nothing missed yet. 🎉</p>")+
+ "<h2>Attempts</h2>"+table(["When","Round","Score","Time"],h.slice(0,50).map(a=>[when(a.id),a.name,`${a.stars}/${a.total}`+(a.done<a.total?` (stopped at ${a.done})`:""),took(a.secs)]));show("report")}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+$("reportBtn").onclick=report;$("rback").onclick=()=>{subject=null;home()};
+$("copy").onclick=async()=>{const t=reportText();try{await navigator.clipboard.writeText(t);$("copied").textContent="Copied. Paste it into WhatsApp or iMessage."}catch(e){const a=$("copytext");a.value=t;a.hidden=false;a.select();$("copied").textContent="Select the text below, then copy it."}};
+
+["7","8","9","⌫","4","5","6","Clear","1","2","3",".","0"].forEach(k=>{const b=document.createElement("button");b.textContent=k;if(k==="0")b.style.gridColumn="span 4";b.onclick=()=>press(k);$("pad").append(b)});
+function press(k){if(!active||$("check").hidden)return;let v=active.val;if(k==="⌫")v=v.slice(0,-1);else if(k==="Clear")v="";else if(v.length<12&&!(k==="."&&v.includes(".")))v+=k;active.val=active.textContent=v}
+addEventListener("keydown",e=>{if($("play").hidden||e.target.tagName==="TEXTAREA")return;if(/^[0-9.]$/.test(e.key))press(e.key);else if(e.key==="Backspace")press("⌫")});
+
+/* rough work: draw with finger or Apple Pencil */
+const cv=$("sheet"),cx=cv.getContext("2d");let down=false;
+function wipe(){if(cv.hidden)return;const d=devicePixelRatio||1;cv.width=cv.clientWidth*d;cv.height=cv.clientHeight*d;cx.scale(d,d);cx.lineWidth=2.5;cx.lineCap="round";cx.strokeStyle=getComputedStyle(document.body).color}
+const pos=e=>{const r=cv.getBoundingClientRect();return[e.clientX-r.left-2,e.clientY-r.top-2]};
+cv.onpointerdown=e=>{down=true;cv.setPointerCapture(e.pointerId);cx.beginPath();cx.moveTo(...pos(e))};
+cv.onpointermove=e=>{if(down){cx.lineTo(...pos(e));cx.stroke()}};
+cv.onpointerup=cv.onpointercancel=()=>down=false;
+$("roughBtn").onclick=()=>{cv.hidden=!cv.hidden;$("wipe").hidden=cv.hidden;wipe()};$("wipe").onclick=wipe;
+</script>
+<!-- add one line here for each new topic -->
+<script src="topics/maths-decimals.js"></script>
+<script>home()</script>
+</body>
+</html>
