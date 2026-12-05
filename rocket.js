@@ -1,20 +1,25 @@
 /* Rocket maths: answer before the timer runs out to jump to the next stop. */
 (()=>{
-const SECONDS=5; /* time per question: change here */
+const SECONDS=8,HARD_SECONDS=15; /* time per question: change here */
+const HARD_FROM=7; /* the last jumps are challenge questions */
 const FUEL=3,KEY="rocket-v1",el=id=>document.getElementById(id);
 const STOPS=[["🌍","Earth"],["🌕","the Moon"],["🔴","Mars"],["☄️","the Asteroid Belt"],["🟠","Jupiter"],["🪐","Saturn"],["🟢","Uranus"],["🔵","Neptune"],["⚪","Pluto, a dwarf planet"],["✨","the Kuiper Belt"],["🌌","deep space"]];
-/* questions get harder as the rocket travels: stage 0, 1, 2 */
+/* questions get harder as the rocket travels: stage 0, 1, 2, then 3 = challenge */
 function question(op,stage){let a,b;
+ if(stage===3){
+  if(op==="+"){a=R(125,689);b=R(46,298);return{text:`${a} + ${b}`,ans:a+b,skill:"Mental addition"}}
+  if(op==="−"){a=R(310,950);b=R(56,289);return{text:`${a} − ${b}`,ans:a-b,skill:"Mental subtraction"}}
+  a=R(3,9);b=R(13,29);return op==="×"?{text:`${b} × ${a}`,ans:a*b,skill:"Mental multiplication"}:{text:`${a*b} ÷ ${a}`,ans:b,skill:"Mental division"}}
  if(op==="+"){[a,b]=stage===0?[R(3,12),R(2,9)]:stage===1?[R(15,79),R(4,19)]:[R(24,69),R(13,29)];return{text:`${a} + ${b}`,ans:a+b,skill:"Mental addition"}}
  if(op==="−"){[a,b]=stage===0?[R(9,20),R(2,8)]:stage===1?[R(25,80),R(4,19)]:[R(51,99),R(13,48)];return{text:`${a} − ${b}`,ans:a-b,skill:"Mental subtraction"}}
  a=stage===0?R(2,5):stage===1?R(3,9):R(6,12);b=R(2,stage===0?6:stage===1?9:12);
  return op==="×"?{text:`${a} × ${b}`,ans:a*b,skill:"Mental multiplication"}:{text:`${a*b} ÷ ${a}`,ans:b,skill:"Mental division"}}
 let st={best:0};try{st=Object.assign(st,JSON.parse(localStorage.getItem(KEY)))}catch(e){}
-let at,fuel,no,q,typed,since,timer,ops=[],mission,live=false;
+let at,fuel,no,limit,q,typed,since,timer,ops=[],mission,live=false;
 function stop(){clearTimeout(timer);live=false}
 const body=()=>el("rbox");
 function button(box,text,cls,fn){const b=document.createElement("button");b.textContent=text;b.className=cls;b.onclick=fn;box.append(b);return b}
-function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}</p><div class="actions"></div>`;
+function intro(){stop();body().innerHTML=`<h2 style="text-align:center">🚀 Rocket maths</h2><p style="text-align:center">${SECONDS} seconds for each answer, ${HARD_SECONDS} for the last ${STOPS.length-1-HARD_FROM} challenge jumps. Right answer: jump ahead. Wrong or too slow: lose 1 of ${FUEL} fuel tanks.<br>${st.best?`Best trip: <b>${STOPS[st.best][1]}</b> ${STOPS[st.best][0]}`:"Can you reach deep space?"}</p><div class="actions"></div>`;
  button(body().querySelector(".actions"),"Launch! 🚀","primary",launch)}
 function launch(){at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
  body().innerHTML=`<div id="rtop" style="display:flex;justify-content:space-between"><span id="rfuel"></span><span id="rwhere"></span></div>
@@ -25,10 +30,10 @@ function launch(){at=0;fuel=FUEL;no=0;mission=Date.now();ops=[];
  ["1","2","3","4","5","6","7","8","9","⌫","0"].forEach(k=>{const b=button(el("rpad"),k,"",()=>press(k));b.style.fontSize="28px"});
  ask()}
 function status(){el("rfuel").textContent="Fuel "+"⛽".repeat(fuel);el("rwhere").textContent=`At ${STOPS[at][1]}`;el("rship").style.left=at*10+"%"}
-function ask(){if(!ops.length)ops=shuf(["+","−","×","÷"]);q=question(ops.pop(),at<3?0:at<7?1:2);typed="";no++;status();
- el("rq").textContent=q.text;el("rans").textContent="?";el("rmsg").textContent="";
- const bar=el("rtime");bar.style.transition="none";bar.style.width="100%";bar.offsetWidth;bar.style.transition=`width ${SECONDS}s linear`;bar.style.width="0%";
- since=Date.now();live=true;timer=setTimeout(()=>answer(false,"⏰ Time up!"),SECONDS*1000)}
+function ask(){if(!ops.length)ops=shuf(["+","−","×","÷"]);const stage=at<3?0:at<5?1:at<HARD_FROM?2:3;limit=stage===3?HARD_SECONDS:SECONDS;q=question(ops.pop(),stage);typed="";no++;status();
+ el("rq").textContent=q.text;el("rans").textContent="?";el("rmsg").textContent=stage===3?`🔥 Challenge question: ${limit} seconds`:"";
+ const bar=el("rtime");bar.style.transition="none";bar.style.width="100%";bar.offsetWidth;bar.style.transition=`width ${limit}s linear`;bar.style.width="0%";
+ since=Date.now();live=true;timer=setTimeout(()=>answer(false,"⏰ Time up!"),limit*1000)}
 function press(k){if(!live)return;typed=k==="⌫"?typed.slice(0,-1):typed+k;el("rans").textContent=typed||"?";
  /* checks itself once he has typed as many digits as the answer has */
  if(typed.length>=String(q.ans).length)answer(Number(typed)===q.ans,"Not quite.")}
