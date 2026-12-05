@@ -139,11 +139,21 @@ function home(){topic=null;const el=$("list");el.innerHTML="";$("up").hidden=!su
  if(!subject){$("hsub").textContent="Pick a subject.";const g=grid(el);[...new Set(TOPICS.map(t=>t.subject))].forEach(s=>{const n=TOPICS.filter(t=>t.subject===s).length;g.append(card(s,n+(n>1?" topics":" topic"),"",()=>{subject=s;home()}))})}
  else{$("hsub").textContent="Pick a topic.";const mine=TOPICS.filter(t=>t.subject===subject);[...new Set(mine.map(t=>t.grade))].forEach(gr=>{const g=grid(el,gr);mine.filter(t=>t.grade===gr).forEach(t=>g.append(card(t.title,t.rounds.length+" rounds","",()=>topicHome(t))))})}
  show("home")}
-function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. First-try answers earn stars: ★ easy, ★★ medium, ★★★ hard.";const g=grid(el),h=history_();
+/* keep him switching: a round rests until 2 other rounds are finished, unless he is weak in it */
+const GAP=2,WEAK=.7;
+function status(tid,rid){const h=history_(),is=a=>a.topic===tid&&a.round===rid&&a.done;
+ let last=-1;h.forEach((a,k)=>{if(is(a))last=k});
+ const judged=h.filter(a=>is(a)&&a.done>=4).pop(),weak=!!judged&&1-Object.values(judged.skills).reduce((n,s)=>n+s[1],0)/judged.done<WEAK;
+ const others=new Set(h.slice(last+1).filter(a=>a.done===a.total&&!(a.topic===tid&&a.round===rid)).map(a=>a.topic+"/"+a.round)).size;
+ return{weak,wait:last<0||weak?0:Math.max(0,GAP-others)}}
+/* never leave a topic with every round resting */
+const resting=(t,rid)=>t.rounds.every(r=>status(t.id,r.id).wait)?0:status(t.id,rid).wait;
+function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. Keep switching rounds! First-try answers earn stars: ★ easy, ★★ medium, ★★★ hard.";const g=grid(el),h=history_();
  t.rounds.forEach(r=>{const done=h.filter(a=>a.topic===t.id&&a.round===r.id&&a.done===a.total).map(a=>a.stars);const old=t.id==="decimals"?parseInt(store.get("dq-"+r.id)):NaN;if(!isNaN(old))done.push(old);
-  g.append(card(r.name,r.sub,done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"",()=>start(r),r.id==="tricky"?"tricky":""))});show("home")}
+  const wait=resting(t,r.id),note=wait?`<small>🔒 Finish ${wait} other round${wait>1?"s":""} first</small>`:status(t.id,r.id).weak?"<small>💪 Needs practice: play any time</small>":"";
+  const c=card(r.name,r.sub,(done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"")+note,()=>start(r),r.id==="tricky"?"tricky":"");if(wait){c.disabled=true;c.style.opacity=.5}g.append(c)});show("home")}
 $("up").onclick=()=>{if(!topic)subject=null;home()};
-function start(r){round=r;qs=r.make();i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");load()}
+function start(r){round=r;qs=shuf(r.make());i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");load()}
 function load(){const q=qs[i];tries=0;active=null;since=Date.now();$("pad").hidden=true;$("fb").hidden=true;$("next").hidden=true;$("check").hidden=false;$("q").innerHTML=q.q;$("count").textContent=`Question ${i+1} of ${qs.length} · worth ${"★".repeat(q.level||1)}`;$("stars").textContent="★ "+stars;$("area").style.pointerEvents="";q.render($("area"));wipe()}
 function feedback(ok,html){const f=$("fb");f.hidden=false;f.className=ok?"ok":"no";f.innerHTML=html}
 const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<span class="frac"><span>(\d+)<\/span><i><\/i><span>(\d+)<\/span><\/span>/g,"$1/$2").replace(/<div/g," <div");return d.textContent.replace(/\s+/g," ").trim()};
@@ -162,7 +172,7 @@ $("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
  const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the numbers will change.";
  if(unlocked){$("msg").textContent+=" 🏏 You earned an over!";unlocked=false}
  $("bat").hidden=!(window.cricket&&cricket.ready()>0);
- $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";show("done")};
+ $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";$("again").hidden=!!resting(topic,round.id);show("done")};
 $("back").onclick=$("home2").onclick=()=>topicHome(topic);$("again").onclick=()=>start(round);$("bat").onclick=()=>$("cricketBtn").click();
 
 /* ---- my progress (child view: stars, streak, what to practise) ---- */

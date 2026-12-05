@@ -1,6 +1,6 @@
-/* Cricket reward: a 5-over match. Every 25 study stars (first-try right answers) earns one 6-ball over. */
+/* Cricket reward: a 5-over match. Every 20 study stars (first-try right answers) earns one 6-ball over. */
 (()=>{
-const NEED=25,KEY="cricket-v1";
+const NEED=20,KEY="cricket-v1";
 // [question, right answer, wrong, wrong, level 1 easy / 2 medium / 3 hard] — historical facts only, so they don't go out of date
 const BANK=[
 ["In which year did India win its first men's Cricket World Cup?","1983","1975","2011",2],
@@ -106,8 +106,8 @@ const BANK=[
 const OVERS=5,WKTS=10,BALLS=OVERS*6;
 const read=()=>{try{return Object.assign({right:0,used:0},JSON.parse(localStorage.getItem(KEY)))}catch(e){return{right:0,used:0}}};
 let st=read();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
-/* overs used to cost 15 right answers; carry old progress into stars once */
-if(!st.v){const used=st.used||0;st.right=used*NEED+Math.max(0,Math.round(((st.right||0)-used*15)*NEED/15));st.v=2;save()}
+/* an over used to cost 15 right answers, then 25 stars; carry old progress over once */
+if(st.v!==3){const used=st.used||0,right=st.right||0,spare=st.v===2?right-used*25:Math.round((right-used*15)*25/15);st.right=used*NEED+Math.max(0,spare);st.v=3;save()}
 const ready=()=>Math.floor(st.right/NEED)-st.used;
 const el=id=>document.getElementById(id);
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};

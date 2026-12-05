@@ -21,16 +21,23 @@ function cmpQ(){const w=R(0,14),a=R(1,9),b=R(1,9),[x,y]=shuf(pick([[w*1000+a*100
 function orderQ(){const a=R(1,8),b=pick([6,7,8,9].filter(x=>x!==a)),w=pick([0,2,6,9]),v=[w*1000+b*10,w*1000+b*100+b,w*1000+b*10+b,w*1000+b*100],asc=!R(0,1);return order(`Arrange in <b>${asc?"ascending":"descending"}</b> order`,shuf(v),asc,"Write every number with three decimal places first.")}
 function roundQ(kind){const [label,unit]={whole:["whole number",10000],tenth:["tenth",1000],hund:["hundredth",100],ten:["ten",100000]}[kind||pick(["whole","tenth","hund","ten"])];const n=nz(120001,989999),r=Math.round(n/unit)*unit;return value(`Round to the nearest <b>${label}</b>`,big(D(n,4)),r,4,label==="ten"?"Nearest ten means 10, 20, 30… Look at the ones digit.":"Look at the next digit: 5 or more rounds up.")}
 function possibleQ(){const t=R(21,189);return typed(`A number rounds to ${D(t,1)} (one decimal place). Give one possible number with <b>three</b> decimal places.`,"",s=>/^\d+\.\d{3}$/.test(s)&&Math.floor((Math.round(+s*1000)+50)/100)===t,"for example "+D(t*100-37,3,true),`Anything from ${D(t*100-50,3,true)} to ${D(t*100+49,3,true)} works.`)}
+function regroupQ(){const t=R(2,9),u=R(11,19),c=R(1,9);return value(`Write as a decimal: ${t} tens, ${u} tenths and ${c} thousandths`,"",t*10000+u*100+c,3,"10 tenths make 1 one, so regroup first.")}
+function easyOpQ(){let a=R(21,89),b=R(11,19);const plus=R(0,1);return value("Calculate",big(`${D(a,1)} ${plus?"+":"−"} ${D(b,1)}`),plus?a+b:a-b,1,"Line up the decimal points.")}
+function midQ(){const a=R(11,88),gap=pick([1,3,5]);return value(`What number is exactly <b>halfway</b> between ${D(a,1)} and ${D(a+gap,1)} on a number line?`,"",a*10+gap*5,2,"Write both with two decimal places, then find the middle.")}
+function reasonQ(){const a=R(5,9),b=R(1,a-2),c=R(1,9),y=`0.${b}${c}`,right=`0.${a} = 0.${a}0, and ${a}0 hundredths is more than ${b}${c} hundredths`;return choice(`Which reason shows that 0.${a} is bigger than ${y}?`,"",shuf([right,`${y} has more digits, so it must be smaller`,`${a} comes after ${b}${c} when you count`]),right,"Give both numbers the same number of decimal places.")}
+function proveQ(){const a=R(2,9),b=R(1,9),right=`${a}.${b} × 10 = ${a}${b}, not ${a}.${b}0`;return choice("A student says: to multiply by 10, just put a 0 at the end. Which example proves this is wrong?","",shuf([right,`${a}${b} × 10 = ${a}${b}0`,`${a}0 × 10 = ${a}00`]),right,"Try the rule on a number with a decimal point.")}
 const tip="Line up the decimal points and fill gaps with zeros.";
 function subQ(){const a=R(0,1)?R(40,120)*1000:R(400,1200)*100,b=nz(10001,a-1000);return value("Calculate",big(`${D(a,3)} − ${D(b,3)}`),a-b,3,tip)}
 function addQ(){const a=nz(1001,9999),b=R(11,199)*100,c=nz(11,99);return value("Calculate",big(`${D(a,3)} + ${D(b,3)} + ${D(c,3)}`),a+b+c,3,tip)}
 function mulQ(){const [a,pa]=pick([[nz(101,999),3],[nz(1001,1999),2],[nz(101,999),2]]),b=nz(2,39);return value("Multiply",big(`${D(a,pa)} × ${D(b,1)}`),a*b,pa+1,"Multiply as whole numbers, then count the total decimal places.")}
-function tensQ(kind){const k=pick([10,100,1000]),n=nz(101,9999),why=`× makes it bigger, ÷ makes it smaller. Move digits ${String(k).length-1} place(s).`;kind=kind??R(0,3);
+function tensQ(kind){const k=pick([10,100,1000]),n=nz(101,9999),why=`× makes it bigger, ÷ makes it smaller. Move digits ${String(k).length-1} place(s).`;kind=kind??R(0,3);const q=tensKind(kind,k,n,why);q.level=kind===0?1:2;return q}
+function tensKind(kind,k,n,why){
  if(kind===0)return value("Fill in the blank",big(`${D(n,3)} × ${k} = ?`),n*k,3,why);
  if(kind===1)return value("Fill in the blank",big(`${D(n,2)} ÷ ${k} = ?`),n*1000/k,5,why);
  if(kind===2)return value("Fill in the blank",big(`? × ${D(n,2)} = ${D(n*k,2)}`),k,0,why);
  return value("Fill in the blank",big(`? ÷ ${k} = ${D(n,3)}`),n*k,3,"Work backwards: multiply the answer by "+k+".")}
-function divQ(kind){kind=kind??R(0,3);
+function divQ(kind){kind=kind??R(0,3);const q=divKind(kind);q.level=kind===1?2:3;return q}
+function divKind(kind){
  if(kind===0){const d=pick([4,8]);let n;do n=R(30,99);while(n%d===0);return value("Divide. Give a decimal answer (no remainder).",big(`${n} ÷ ${d}`),n*1000/d,3,"When there is a remainder, put a decimal point, add zeros and keep dividing.")}
  if(kind===1){const d=R(3,9),q=nz(31,299);return value("Divide",big(`${D(q*d,1)} ÷ ${d}`),q,1,"Keep the decimal point directly above.")}
  if(kind===2){const d=pick([4,6,7,8]),q=nz(51,499);return value("Divide",big(`${D(q*d,2)} ÷ ${D(d,1)}`),q,1,"Multiply both numbers by 10 so you divide by a whole number.")}
@@ -52,7 +59,7 @@ const whys=()=>{const a=R(2,9),b=R(1,9),c=R(3,8);return shuf([
 
 /* skill names feed the report card */
 /* level = stars for getting it right first time: 1 easy, 2 medium, 3 hard */
-const tag=(skill,level,f)=>(...a)=>Object.assign(f(...a),{skill,level});
+const tag=(skill,level,f)=>(...a)=>{const q=f(...a);q.skill=skill;q.level=q.level||level;return q};
 placeQ=tag("Place value",1,placeQ);
 expandQ=tag("Expanded form",2,expandQ);
 describeQ=tag("Writing numbers",2,describeQ);
@@ -73,19 +80,25 @@ addQ=tag("Addition",2,addQ);
 mulQ=tag("Multiplication",3,mulQ);
 tensQ=tag("× and ÷ by 10, 100, 1000",2,tensQ);
 divQ=tag("Division",3,divQ);
-line=tag("Number line",2,line);
-words.forEach((f,i)=>words[i]=tag("Word problems",3,f));
+const baseLine=line,numberLine=read=>{const q=baseLine(read);q.level=read?1:2;q.skill="Number line";return q};
+regroupQ=tag("Writing numbers",3,regroupQ);
+easyOpQ=tag("Addition and subtraction",1,easyOpQ);
+midQ=tag("Number line",3,midQ);
+reasonQ=tag("Explaining why",2,reasonQ);
+proveQ=tag("Explaining why",3,proveQ);
+/* one level per story, in the order above */
+words.forEach((f,i)=>words[i]=tag("Word problems",[2,1,1,2,3,2,3,3][i],f));
 const whysTagged=()=>whys().map(q=>Object.assign(q,{skill:"Explaining why",level:1}));
 const rounds=[
  {id:"tricky",name:"⚡ Tricky spots",sub:"The sneaky ones. Slow and steady!",make:()=>shuf([padQ(),padQ(),roundQ("ten"),roundQ("ten"),tensQ(1),tensQ(3),eqF(),divQ(0),divQ(3),words[3](),words[5](),whysTagged()[0]])},
- {id:"place",name:"Place value",sub:"Places, expanded form, number names",make:()=>[placeQ(),placeQ(),placeQ(),expandQ(),sumDecQ(),describeQ(),nameQ(),placeQ()]},
+ {id:"place",name:"Place value",sub:"Places, expanded form, number names",make:()=>[placeQ(),placeQ(),regroupQ(),expandQ(),sumDecQ(),describeQ(),nameQ(),placeQ()]},
  {id:"frac",name:"Fractions ↔ decimals",sub:"Lowest form and four decimal places",make:()=>[toFracQ(),toFracQ(),toFracQ(),fracDecQ(),fracDecQ(),fracDecQ(),eqF(),equalQ(),padQ(),padQ()]},
  {id:"compare",name:"Compare and round",sub:"True/false, signs, ordering, rounding",make:()=>[tfQ(),tfQ(),cmpQ(),cmpQ(),orderQ(),orderQ(),roundQ("whole"),roundQ("tenth"),roundQ("hund"),roundQ("ten"),possibleQ()]},
- {id:"ops",name:"Add, subtract, multiply",sub:"Use the rough work space",make:()=>[subQ(),addQ(),subQ(),mulQ(),mulQ(),mulQ()]},
+ {id:"ops",name:"Add, subtract, multiply",sub:"Use the rough work space",make:()=>[easyOpQ(),easyOpQ(),addQ(),subQ(),mulQ(),mulQ()]},
  {id:"div",name:"×÷ 10s and division",sub:"Where does the point go?",make:()=>[tensQ(0),tensQ(1),tensQ(2),tensQ(3),tensQ(),divQ(0),divQ(1),divQ(2),divQ(3)]},
- {id:"line",name:"Number line",sub:"Read it and plot it",make:()=>[line(true),line(false),line(true),line(false),line(true),line(false)]},
+ {id:"line",name:"Number line",sub:"Read it and plot it",make:()=>[numberLine(true),numberLine(false),midQ(),numberLine(true),numberLine(false),midQ()]},
  {id:"words",name:"Word problems",sub:"Eight real-life puzzles",make:()=>words.map(f=>f())},
- {id:"why",name:"Explain why",sub:"Think like a teacher",make:whysTagged}];
+ {id:"why",name:"Explain why",sub:"Think like a teacher",make:()=>[...whysTagged().slice(0,2),reasonQ(),proveQ()]}];
 
 addTopic({id:"decimals",subject:"Maths",grade:"Class 5",title:"Decimals",rounds});
 })();
