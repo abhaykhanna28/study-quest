@@ -31,7 +31,7 @@ table{width:100%;border-collapse:collapse;font-size:16px;background:var(--card)}
 </style>
 <section id="home">
 <header><h1 id="htitle">Study Quest</h1><p id="hsub"></p></header>
-<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="up" hidden>← Back</button><button id="reportBtn">🌟 My progress</button><button id="cricketBtn" disabled>🏏 Cricket</button><button id="statsBtn">📊 Cricket stats</button><button id="rocketBtn">🚀 Rocket maths</button><button id="tourBtn">🌍 World Tour</button></div>
+<div class="actions" style="justify-content:flex-start;margin:0 0 14px"><button id="up" hidden>← Back</button><button id="reportBtn">🌟 My progress</button><button id="cricketBtn" disabled>🏏 Cricket</button><button id="statsBtn">📊 Cricket stats</button><button id="rocketBtn">🚀 Rocket maths</button><button id="tourBtn">🌍 World Tour</button><button id="cloudBtn">☁️ Backup</button></div>
 <div id="list"></div>
 </section>
 
@@ -73,6 +73,11 @@ svg{width:100%;height:auto;touch-action:manipulation}
 <section id="tour" hidden>
 <div class="bar"><button id="tquit">← Home</button><b>🌍 World Tour</b><span></span></div>
 <div class="card" id="tbox"></div>
+</section>
+
+<section id="backup" hidden>
+<div class="bar"><button id="bquit">← Home</button><b>☁️ Backup</b><span></span></div>
+<div class="card" id="bbox"></div>
 </section>
 
 <section id="play" hidden>
@@ -144,7 +149,7 @@ function explain(q,model){let t;return{q,self:true,model,render(el){el.innerHTML
 let unlocked=false,topic,round,qs,i,stars,tries,missed,attempt,since,subject=null;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const history_=()=>{try{const a=JSON.parse(store.get("report-v1"));return Array.isArray(a)?a:[]}catch(e){return[]}};
-function show(id){["home","report","play","done","cricket","rocket","tour"].forEach(s=>$(s).hidden=s!==id);if(id!=="rocket"&&window.rocket)rocket.stop();if(window.cricket)cricket.refresh();scrollTo(0,0)}
+function show(id){["home","report","play","done","cricket","rocket","tour","backup"].forEach(s=>$(s).hidden=s!==id);if(id!=="rocket"&&window.rocket)rocket.stop();if(window.cricket)cricket.refresh();scrollTo(0,0)}
 function card(title,sub,extra,fn,cls){const b=document.createElement("button");b.className=cls||"";b.innerHTML=`<b>${title}</b><small>${sub}</small>${extra||""}`;b.onclick=fn;return b}
 function grid(el,heading){if(heading){const h=document.createElement("h2");h.textContent=heading;el.append(h)}const d=document.createElement("div");d.className="grid";el.append(d);return d}
 /* home: subjects -> topics (by class) -> rounds */
@@ -233,6 +238,7 @@ $("roughBtn").onclick=()=>{cv.hidden=!cv.hidden;$("wipe").hidden=cv.hidden;wipe(
 <script src="facts.js"></script>
 <script src="rocket.js"></script>
 <script src="tour.js"></script>
+<script src="backup.js"></script>
 <script>home()</script>
 </body>
 </html>
