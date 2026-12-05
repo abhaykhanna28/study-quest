@@ -10,16 +10,17 @@ const group=(a,key)=>a.reduce((m,x)=>(m.set(key(x),[...(m.get(key(x))||[]),x]),m
 const stat=a=>({n:a.length,right:a.filter(x=>x.ok).length,secs:a.reduce((s,x)=>s+x.secs,0)});
 const pct=s=>s.n?Math.round(100*s.right/s.n)+"%":"–";
 let all=[],tab="study";
-const TABS=[["study","📚 Study"],["mental","🚀 Mental maths"],["tour","🌍 World Tour"]];
-const kind=x=>x.topic==="Mental maths"?"mental":x.topic==="World Tour"?"tour":"study";
+const TABS=[["study","📚 Study"],["mental","🚀 Mental maths"],["tour","🌍 World Tour"],["reward","🏏 Stars and cricket"]];
+const kind=x=>x.subject==="Stars"||x.subject==="Cricket"?"reward":x.topic==="Mental maths"?"mental":x.topic==="World Tour"?"tour":"study";
 function draw(rows){
-  all=rows.map(r=>({t:r[0],attempt:r[1],subject:r[2],topic:r[3],round:r[4],skill:r[6],q:r[7],ok:r[8]==="Right",secs:Number(r[9])||0}));
+  all=rows.map(r=>({t:r[0],attempt:r[1],subject:r[2],topic:r[3],round:r[4],skill:r[6],q:r[7],ok:r[8]==="Right",no:Number(r[5])||0,secs:Number(r[9])||0}));
   show();
 }
 function show(){
   if(!all.length){$("body").innerHTML="<p>No answers logged yet.</p>";return}
   const a=all.filter(x=>kind(x)===tab);
-  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+(a.length?summary(a)+({study,mental,tour})[tab](a):"<p>Nothing here yet.</p>");
+  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+(tab==="reward"?reward(a):a.length?summary(a)+({study,mental,tour})[tab](a):"<p>Nothing here yet.</p>");
+  $("body").insertAdjacentHTML("afterbegin",todayBox());
   $("body").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;show()});
 }
 function summary(a){
@@ -32,6 +33,16 @@ const date=t=>fmt(t,{day:"numeric",month:"short"}),when=t=>fmt(t,{day:"numeric",
 const day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
 const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,15);return "<h2>Recent misses</h2>"+(m.length?table(["When",...head],m.map(x=>[date(x.t),...cell(x)])):"<p>Nothing missed. 🎉</p>")};
 const trips=a=>[...group(a,x=>String(x.attempt))].reverse().slice(0,20).map(([,l])=>({l,s:stat(l)}));
+/* stars and cricket */
+const stars=a=>a.filter(x=>x.subject==="Stars").reduce((s,x)=>(s[x.topic==="Lost"?"lost":"won"]+=x.no,s),{won:0,lost:0});
+/* one line per match: its latest score in the list given */
+const matches=a=>[...group(a.filter(x=>x.subject==="Cricket"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).reverse();
+function todayBox(){const t=new Date().toDateString(),a=all.filter(x=>new Date(x.t).toDateString()===t),s=stars(a),m=matches(a);
+  return `<h2>Today</h2><div class="nums"><div><b>⭐ ${s.won-s.lost}</b>stars today<br>${s.won} earned · ${s.lost} lost</div><div style="grid-column:span 2"><b>🏏</b>${m.length?m.map(x=>`${esc(x.q).replace(" · ","<br>")}<br><small>${esc(x.skill)}</small>`).join("<br>"):"No cricket today"}</div></div>`}
+function reward(a){if(!a.length)return "<p>Stars and scores show here from now on.</p>";
+  return "<h2>Day by day</h2>"+table(["Day","Earned","Lost","Net"],[...group(a.filter(x=>x.subject==="Stars"),x=>day(x.t))].reverse().slice(0,30).map(([k,l])=>{const s=stars(l);return[k,s.won,s.lost,s.won-s.lost]}))
+   +"<h2>Cricket scores</h2>"+table(["Day","Your team","Opponent","Result"],[...group(a.filter(x=>x.subject==="Cricket"),x=>day(x.t))].reverse().slice(0,30).flatMap(([k,l])=>matches(l).map(x=>{const[me,them=""]=x.q.split(" · ");return[k,me,them,x.skill]})));
+}
 function study(a){
   const weak=[...group(a,x=>`${x.subject} · ${x.topic} · ${x.skill}`)].map(([k,l])=>{const s=stat(l);return[k,s.n-s.right,s.n]}).filter(x=>x[1]).sort((p,q)=>q[1]/q[2]-p[1]/p[2]||q[1]-p[1]).slice(0,8);
   const byDay=[...group(a,x=>day(x.t)+"|"+x.subject)].reverse().slice(0,20);
