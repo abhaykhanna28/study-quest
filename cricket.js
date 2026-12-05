@@ -51,8 +51,8 @@ function btns(list){const d=document.createElement("div");d.className="opts";lis
 /* [name, runs if right, chance of OUT if wrong] */
 const SHOTS=[["Push",1,0],["Sweep",2,.25],["Cover drive",3,.4],["Straight drive",4,.5],["Pull shot",5,.75],["Helicopter",6,1]];
 function menu(list){btns(list);const d=el("cbody").lastChild;d.style.justifyContent="center";d.querySelectorAll("button").forEach(x=>x.style.whiteSpace="pre-line")}
-/* each ball: one safe, one medium, one big option, picked at random */
-const some=l=>[0,2,4].map(i=>l[i+Math.floor(Math.random()*2)]);
+/* each ball: 4 or 5 options, always including a safe, a medium and a big one */
+const some=l=>{const keep=[0,2,4].map(i=>l[i+Math.floor(Math.random()*2)]),extra=mix(l.filter(x=>!keep.includes(x))).slice(0,1+Math.floor(Math.random()*2));return l.filter(x=>keep.includes(x)||extra.includes(x))};
 const pct=p=>Math.round(p*100)+"%";
 function shot(){el("cbody").innerHTML=score()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your shot.<br><small>Bigger shot = more runs, more risk if you get it wrong.</small></p>`;
  menu(some(SHOTS).map(s=>[`${s[0]}\n${s[1]} run${s[1]>1?"s":""} · risk ${pct(s[2])}`,()=>ball(s)]))}
