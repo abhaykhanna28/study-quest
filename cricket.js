@@ -48,27 +48,32 @@ let deck=[],balls,runs,wkts,log;
 function refresh(){const b=el("cricketBtn"),n=ready();b.disabled=n<1;b.textContent=n>0?`🏏 Play your over! (${n} ready)`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
 const score=()=>`<div class="big">${runs}/${wkts}</div><p style="text-align:center">${log.join(" ")||"New over"}${st.best?` · Best: ${st.best}`:""}</p>`;
 function btns(list){const d=document.createElement("div");d.className="opts";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;b.className=c||"";b.onclick=f;d.append(b)});el("cbody").append(d)}
-function shot(){el("cbody").innerHTML=score()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your shot.<br><small>Safe 1: a miss is a dot ball. Big hits: a miss loses a wicket.</small></p>`;
- btns([1,4,6].map(r=>[r===1?"Safe 1":r===4?"Drive for 4":"Slog for 6",()=>ball(r)]))}
-function ball(r){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
+/* [name, runs if right, chance of OUT if wrong] */
+const SHOTS=[["Push",1,0],["Sweep",2,.25],["Cover drive",3,.4],["Straight drive",4,.5],["Pull shot",5,.75],["Helicopter",6,1]];
+function menu(list){btns(list);const d=el("cbody").lastChild;d.style.justifyContent="center";d.querySelectorAll("button").forEach(x=>x.style.whiteSpace="pre-line")}
+const pct=p=>Math.round(p*100)+"%";
+function shot(){el("cbody").innerHTML=score()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your shot.<br><small>Bigger shot = more runs, more risk if you get it wrong.</small></p>`;
+ menu(SHOTS.map(s=>[`${s[0]}\n${s[1]} run${s[1]>1?"s":""} · risk ${pct(s[2])}`,()=>ball(s)]))}
+function ball([name,r,risk]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
  el("cbody").innerHTML=score()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
  btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;let msg;
-  if(o===right){runs+=r;log.push(r);msg=r===6?"SIX! 🚀":r===4?"FOUR! 🔥":"Quick single 🏃"}else if(r===1){log.push("•");msg="Dot ball."}else{wkts++;log.push("W");msg="OUT! ☝️"}
+  if(o===right){runs+=r;log.push(r);msg=`${name}! `+(r===6?"SIX! 🚀":r===4?"FOUR! 🔥":`${r} run${r>1?"s":""} 🏃`)}else if(Math.random()<risk){wkts++;log.push("W");msg="OUT! ☝️"}else{log.push("•");msg=risk?"Beaten, but you survive! 😅":"Dot ball."}
   const over=balls===6||wkts===2,record=over&&runs>st.best;if(record){st.best=runs;save()}
   el("cbody").innerHTML=score()+`<div class="card" style="text-align:center"><h2>${msg}</h2>${o===right?"":"<p></p>"}${over?`<p><b>Innings over: ${runs} runs.</b>${record?" New best! 🏆":""}</p>`:""}</div>`;
   if(o!==right)el("cbody").querySelector(".card p").textContent="Right answer: "+right;
   btns([[over?"Done":"Next ball →",over?()=>{subject=null;home()}:shot,"primary"]])}]))}
 /* bowling: pick a delivery, then answer */
-const BOWL={pace:"Good length",spin:"Spin",yorker:"Yorker"};
+/* [name, chance of WICKET if right, runs given if wrong] */
+const BOWL=[["Good length",0,1],["Bouncer",.25,2],["Googly",.5,3],["Reverse swing",.65,4],["Knuckleball",.8,5],["Yorker",1,6]];
 let row_=0;
 const figures=()=>`<div class="big">${wkts}/${runs}</div><p style="text-align:center">wickets / runs<br>${log.join(" ")||"New over"}${st.bowl?` · Best: ${st.bowl[0]}/${st.bowl[1]}`:""}</p>`;
-function delivery(){el("cbody").innerHTML=figures()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your delivery.<br><small>Good length: right is a dot ball, wrong gives 1 run.<br>Spin: right may take a wicket (1 in 2), wrong gives 2 runs.<br>Yorker: right takes a wicket, wrong gets hit for 6.</small></p>`;
- btns(Object.entries(BOWL).map(([k,name])=>[name,()=>bowl(k)]))}
-function bowl(k){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
+function delivery(){el("cbody").innerHTML=figures()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your delivery.<br><small>Answer right for a chance of a wicket. Wrong gives away runs.</small></p>`;
+ menu(BOWL.map(d=>[`${d[0]}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>bowl(d)]))}
+function bowl([name,chance,cost]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
  el("cbody").innerHTML=figures()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
- btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;const ok=o===right,wicket=ok&&(k==="yorker"||(k==="spin"&&Math.random()<.5));
-  const given=ok?0:k==="pace"?1:k==="spin"?2:6;runs+=given;if(wicket)wkts++;row_=wicket?row_+1:0;log.push(wicket?"W":given||"•");
-  const msg=wicket?(row_===3?"HAT-TRICK! 🎩":"WICKET! 🎯"):ok?"Dot ball. Tight bowling!":given===6?"Hit for SIX! 😮":`${given} run${given>1?"s":""} conceded.`;
+ btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;const ok=o===right,wicket=ok&&Math.random()<chance;
+  const given=ok?0:cost;runs+=given;if(wicket)wkts++;row_=wicket?row_+1:0;log.push(wicket?"W":given||"•");
+  const msg=wicket?(row_===3?"HAT-TRICK! 🎩":`${name}: WICKET! 🎯`):ok?"Dot ball. Tight bowling!":given===6?"Hit for SIX! 😮":`${given} run${given>1?"s":""} conceded.`;
   const over=balls===6,record=over&&(!st.bowl||wkts>st.bowl[0]||(wkts===st.bowl[0]&&runs<st.bowl[1]));if(record){st.bowl=[wkts,runs];save()}
   el("cbody").innerHTML=figures()+`<div class="card" style="text-align:center"><h2>${msg}</h2><p class="ans"></p>${over?`<p><b>Over done: ${wkts} wicket${wkts===1?"":"s"} for ${runs} run${runs===1?"":"s"}.</b>${runs===0?" Maiden over! 👏":""}${record?" New best! 🏆":""}</p>`:""}</div>`;
   if(!ok)el("cbody").querySelector(".ans").textContent="Right answer: "+right;
