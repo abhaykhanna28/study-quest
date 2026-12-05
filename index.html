@@ -83,7 +83,7 @@ svg{width:100%;height:auto;touch-action:manipulation}
 <section id="done" hidden>
 <div class="card" style="text-align:center">
 <h1 id="score"></h1><p id="msg"></p><div id="missed" style="text-align:left"></div>
-<div class="actions"><button id="again" class="primary">Play again (new numbers)</button><button id="home2">All rounds</button><button id="bat" class="primary" hidden>🏏 Bat now</button></div>
+<div class="actions"><button id="again" class="primary">Play again (new questions)</button><button id="home2">All rounds</button><button id="bat" class="primary" hidden>🏏 Bat now</button></div>
 </div>
 </section>
 </main>
@@ -125,6 +125,8 @@ function line(read){const t=nz(11,99);let at=null,mark,svg;const X=i=>20+i*7.2;
   const put=i=>{at=Math.max(0,Math.min(100,i));mark.setAttribute("transform",`translate(${X(at)} 0)`);mark.setAttribute("visibility","visible")};
   if(read){put(t);const b=box("wide");this.b=b;row(el,b);focusBox(b)}else{svg.onclick=e=>{const r=svg.getBoundingClientRect();put(Math.round(((e.clientX-r.left)/r.width*760-20)/7.2))};const l=document.createElement("button"),g=document.createElement("button");l.textContent="◀ nudge";g.textContent="nudge ▶";l.onclick=()=>at!==null&&put(at-1);g.onclick=()=>at!==null&&put(at+1);row(el,l,g)}},
  check(){if(read)return this.b.val?same(num(this.b.val),t/10):null;return at===null?null:at===t}}}
+/* tap sentences into the right order */
+function sequence(q,steps,why){let got=[];return{q,why,show:steps.join(" → "),render(el){got=[];el.innerHTML="<p>Tap in order. Tap Reset to start again.</p>";const out=document.createElement("ol"),d=document.createElement("div");d.className="opts";let mixed_;do mixed_=shuf(steps);while(mixed_.join()===steps.join());mixed_.forEach(t=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{got.push(t);b.disabled=true;b.style.opacity=.3;const li=document.createElement("li");li.textContent=t;out.append(li)};d.append(b)});const r=document.createElement("button");r.textContent="Reset";r.onclick=()=>{got=[];out.innerHTML="";[...d.children].forEach(c=>{c.disabled=false;c.style.opacity=1})};el.append(d,out);row(el,r)},check(){return got.length<steps.length?null:got.join("|")===steps.join("|")}}}
 function explain(q,model){let t;return{q,self:true,model,render(el){el.innerHTML="";t=document.createElement("textarea");t.placeholder="Write your reason here (or say it aloud, then type a few words)";el.append(t)},check(){return t.value.trim().length<4?null:true}}}
 
 /* ---- game ---- */
@@ -148,7 +150,7 @@ function status(tid,rid){const h=history_(),is=a=>a.topic===tid&&a.round===rid&&
  return{weak,wait:last<0||weak?0:Math.max(0,GAP-others)}}
 /* never leave a topic with every round resting */
 const resting=(t,rid)=>t.rounds.every(r=>status(t.id,r.id).wait)?0:status(t.id,rid).wait;
-function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. Keep switching rounds! First-try answers earn stars: ★ easy, ★★ medium, ★★★ hard.";const g=grid(el),h=history_();
+function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. A new mix every time. Keep switching rounds! First-try answers earn stars: ★ easy, ★★ medium, ★★★ hard.";const g=grid(el),h=history_();
  t.rounds.forEach(r=>{const done=h.filter(a=>a.topic===t.id&&a.round===r.id&&a.done===a.total).map(a=>a.stars);const old=t.id==="decimals"?parseInt(store.get("dq-"+r.id)):NaN;if(!isNaN(old))done.push(old);
   const wait=resting(t,r.id),note=wait?`<small>🔒 Finish ${wait} other round${wait>1?"s":""} first</small>`:status(t.id,r.id).weak?"<small>💪 Needs practice: play any time</small>":"";
   const c=card(r.name,r.sub,(done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"")+note,()=>start(r),r.id==="tricky"?"tricky":"");if(wait){c.disabled=true;c.style.opacity=.5}g.append(c)});show("home")}
@@ -169,7 +171,7 @@ $("check").onclick=()=>{const q=qs[i],r=q.check();
  if(r){if(!tries)stars+=q.level||1;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
  if(!tries){tries=1;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
 $("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
- const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the numbers will change.";
+ const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the questions will change.";
  if(unlocked){$("msg").textContent+=" 🏏 You earned an over!";unlocked=false}
  $("bat").hidden=!(window.cricket&&cricket.ready()>0);
  $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";$("again").hidden=!!resting(topic,round.id);show("done")};
@@ -204,6 +206,7 @@ $("roughBtn").onclick=()=>{cv.hidden=!cv.hidden;$("wipe").hidden=cv.hidden;wipe(
 </script>
 <!-- add one line here for each new topic -->
 <script src="topics/maths-decimals.js"></script>
+<script src="topics/science-matter.js"></script>
 <script src="cricket.js"></script>
 <script>home()</script>
 </body>
