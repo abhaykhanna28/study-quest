@@ -58,7 +58,25 @@ function ball(r){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop
   el("cbody").innerHTML=score()+`<div class="card" style="text-align:center"><h2>${msg}</h2>${o===right?"":"<p></p>"}${over?`<p><b>Innings over: ${runs} runs.</b>${record?" New best! 🏆":""}</p>`:""}</div>`;
   if(o!==right)el("cbody").querySelector(".card p").textContent="Right answer: "+right;
   btns([[over?"Done":"Next ball →",over?()=>{subject=null;home()}:shot,"primary"]])}]))}
-el("cricketBtn").onclick=()=>{if(ready()<1)return;st.used++;save();balls=runs=wkts=0;log=[];show("cricket");shot()};
+/* bowling: pick a delivery, then answer */
+const BOWL={pace:"Good length",spin:"Spin",yorker:"Yorker"};
+let row_=0;
+const figures=()=>`<div class="big">${wkts}/${runs}</div><p style="text-align:center">wickets / runs<br>${log.join(" ")||"New over"}${st.bowl?` · Best: ${st.bowl[0]}/${st.bowl[1]}`:""}</p>`;
+function delivery(){el("cbody").innerHTML=figures()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your delivery.<br><small>Good length: right is a dot ball, wrong gives 1 run.<br>Spin: right may take a wicket (1 in 2), wrong gives 2 runs.<br>Yorker: right takes a wicket, wrong gets hit for 6.</small></p>`;
+ btns(Object.entries(BOWL).map(([k,name])=>[name,()=>bowl(k)]))}
+function bowl(k){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
+ el("cbody").innerHTML=figures()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
+ btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;const ok=o===right,wicket=ok&&(k==="yorker"||(k==="spin"&&Math.random()<.5));
+  const given=ok?0:k==="pace"?1:k==="spin"?2:6;runs+=given;if(wicket)wkts++;row_=wicket?row_+1:0;log.push(wicket?"W":given||"•");
+  const msg=wicket?(row_===3?"HAT-TRICK! 🎩":"WICKET! 🎯"):ok?"Dot ball. Tight bowling!":given===6?"Hit for SIX! 😮":`${given} run${given>1?"s":""} conceded.`;
+  const over=balls===6,record=over&&(!st.bowl||wkts>st.bowl[0]||(wkts===st.bowl[0]&&runs<st.bowl[1]));if(record){st.bowl=[wkts,runs];save()}
+  el("cbody").innerHTML=figures()+`<div class="card" style="text-align:center"><h2>${msg}</h2><p class="ans"></p>${over?`<p><b>Over done: ${wkts} wicket${wkts===1?"":"s"} for ${runs} run${runs===1?"":"s"}.</b>${runs===0?" Maiden over! 👏":""}${record?" New best! 🏆":""}</p>`:""}</div>`;
+  if(!ok)el("cbody").querySelector(".ans").textContent="Right answer: "+right;
+  btns([[over?"Done":"Next ball →",over?()=>{subject=null;home()}:delivery,"primary"]])}]))}
+/* one earned over: bat or bowl. It is only used up once he chooses. */
+function start_(play){st.used++;save();balls=runs=wkts=row_=0;log=[];play()}
+el("cricketBtn").onclick=()=>{if(ready()<1)return;show("cricket");el("cbody").innerHTML='<h2 style="text-align:center">Toss time! What will you do with this over?</h2>';
+ btns([["🏏 Bat",()=>start_(shot),"primary"],["🎯 Bowl",()=>start_(delivery),"primary"]])};
 el("cquit").onclick=()=>{subject=null;home()};
 window.cricket={add(){st.right++;save();refresh();return st.right%NEED===0},refresh,ready};
 refresh();
