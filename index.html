@@ -61,7 +61,7 @@ svg{width:100%;height:auto;touch-action:manipulation}
 #rough{margin-top:16px}#sheet{display:block;width:100%;height:340px;margin-top:8px;border:2px dashed var(--line);border-radius:14px;background:var(--card);touch-action:none}
 </style>
 <section id="cricket" hidden>
-<div class="bar"><button id="cquit">← Home</button><b>🏏 Super Over 🎯</b><span></span></div>
+<div class="bar"><button id="cquit">← Home</button><b>🏏 T20 Match 🎯</b><span></span></div>
 <div class="card" id="cbody"></div>
 </section>
 
@@ -139,27 +139,27 @@ function home(){topic=null;const el=$("list");el.innerHTML="";$("up").hidden=!su
  if(!subject){$("hsub").textContent="Pick a subject.";const g=grid(el);[...new Set(TOPICS.map(t=>t.subject))].forEach(s=>{const n=TOPICS.filter(t=>t.subject===s).length;g.append(card(s,n+(n>1?" topics":" topic"),"",()=>{subject=s;home()}))})}
  else{$("hsub").textContent="Pick a topic.";const mine=TOPICS.filter(t=>t.subject===subject);[...new Set(mine.map(t=>t.grade))].forEach(gr=>{const g=grid(el,gr);mine.filter(t=>t.grade===gr).forEach(t=>g.append(card(t.title,t.rounds.length+" rounds","",()=>topicHome(t))))})}
  show("home")}
-function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. First-try answers earn a ★.";const g=grid(el),h=history_();
+function topicHome(t){topic=t;const el=$("list");el.innerHTML="";$("up").hidden=false;$("htitle").textContent=t.title;$("hsub").textContent="Pick a round. New numbers every time. First-try answers earn stars: ★ easy, ★★ medium, ★★★ hard.";const g=grid(el),h=history_();
  t.rounds.forEach(r=>{const done=h.filter(a=>a.topic===t.id&&a.round===r.id&&a.done===a.total).map(a=>a.stars);const old=t.id==="decimals"?parseInt(store.get("dq-"+r.id)):NaN;if(!isNaN(old))done.push(old);
   g.append(card(r.name,r.sub,done.length?`<small class="best">Best: ${Math.max(...done)} ★</small>`:"",()=>start(r),r.id==="tricky"?"tricky":""))});show("home")}
 $("up").onclick=()=>{if(!topic)subject=null;home()};
 function start(r){round=r;qs=r.make();i=0;stars=0;missed=[];attempt={id:Date.now(),topic:topic.id,round:r.id,name:`${topic.subject} · ${topic.title} · ${r.name.replace("⚡ ","")}`,stars:0,done:0,total:qs.length,secs:0,skills:{},missed:[]};show("play");load()}
-function load(){const q=qs[i];tries=0;active=null;since=Date.now();$("pad").hidden=true;$("fb").hidden=true;$("next").hidden=true;$("check").hidden=false;$("q").innerHTML=q.q;$("count").textContent=`Question ${i+1} of ${qs.length}`;$("stars").textContent="★ "+stars;$("area").style.pointerEvents="";q.render($("area"));wipe()}
+function load(){const q=qs[i];tries=0;active=null;since=Date.now();$("pad").hidden=true;$("fb").hidden=true;$("next").hidden=true;$("check").hidden=false;$("q").innerHTML=q.q;$("count").textContent=`Question ${i+1} of ${qs.length} · worth ${"★".repeat(q.level||1)}`;$("stars").textContent="★ "+stars;$("area").style.pointerEvents="";q.render($("area"));wipe()}
 function feedback(ok,html){const f=$("fb");f.hidden=false;f.className=ok?"ok":"no";f.innerHTML=html}
 const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<span class="frac"><span>(\d+)<\/span><i><\/i><span>(\d+)<\/span><\/span>/g,"$1/$2").replace(/<div/g," <div");return d.textContent.replace(/\s+/g," ").trim()};
 /* saved after every question, so a half-finished round still shows */
 function record(q,wrong){const extra=$("area").querySelector(".big"),text=plain(q.q+(extra&&!q.q.includes("big")?" "+extra.outerHTML:"")),secs=Math.min(600,Math.round((Date.now()-since)/1000)),k=q.skill||"Other",s=attempt.skills[k]||(attempt.skills[k]=[0,0]);s[0]++;if(wrong){s[1]++;attempt.missed.push(text)}
  logAnswer({attempt:attempt.id,subject:topic.subject,topic:topic.title,round:round.name.replace("⚡ ",""),no:i+1,skill:k,question:text,correct:!wrong,secs});
- if(!wrong&&window.cricket&&cricket.add())unlocked=true;
+ if(!wrong&&window.cricket&&cricket.add(q.level||1))unlocked=true;
  attempt.done++;attempt.stars=stars;attempt.secs+=secs;const h=history_().filter(a=>a.id!==attempt.id);h.push(attempt);store.set("report-v1",JSON.stringify(h.slice(-300)))}
 function finishQ(wrong){record(qs[i],wrong);$("check").hidden=true;$("next").hidden=false;$("pad").hidden=true;$("area").style.pointerEvents="none";$("stars").textContent="★ "+stars}
 $("check").onclick=()=>{const q=qs[i],r=q.check();
  if(r===null){feedback(false,"Fill in your answer first.");return}
- if(q.self){feedback(true,`<b>A good answer says:</b> ${q.model}<p>Did yours say this?</p>`);const d=row($("fb"));[["Yes ★",true],["Not quite",false]].forEach(([t,y])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(y)stars++;else missed.push(q);d.remove();finishQ(!y)};d.append(b)});$("check").hidden=true;return}
- if(r){if(!tries)stars++;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
+ if(q.self){feedback(true,`<b>A good answer says:</b> ${q.model}<p>Did yours say this?</p>`);const d=row($("fb"));[["Yes ★",true],["Not quite",false]].forEach(([t,y])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(y)stars+=q.level||1;else missed.push(q);d.remove();finishQ(!y)};d.append(b)});$("check").hidden=true;return}
+ if(r){if(!tries)stars+=q.level||1;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
  if(!tries){tries=1;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
 $("next").onclick=()=>{if(++i<qs.length){load();scrollTo(0,0);return}
- $("score").textContent=`${stars}/${qs.length} ★`;$("msg").textContent=stars===qs.length?"Perfect round! Take a bow.":stars>=qs.length*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the numbers will change.";
+ const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the numbers will change.";
  if(unlocked){$("msg").textContent+=" 🏏 You earned an over!";unlocked=false}
  $("bat").hidden=!(window.cricket&&cricket.ready()>0);
  $("missed").innerHTML=missed.length?"<b>Look at these again:</b><ul>"+missed.map(q=>`<li>${q.q}</li>`).join("")+"</ul>":"";show("done")};

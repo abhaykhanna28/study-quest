@@ -1,90 +1,183 @@
-/* Cricket reward: every 15 first-try right answers earns a 6-ball over. */
+/* Cricket reward: a 5-over match. Every 25 study stars (first-try right answers) earns one 6-ball over. */
 (()=>{
-const NEED=15,KEY="cricket-v1";
-// [question, right answer, wrong, wrong] — historical facts only, so they don't go out of date
+const NEED=25,KEY="cricket-v1";
+// [question, right answer, wrong, wrong, level 1 easy / 2 medium / 3 hard] — historical facts only, so they don't go out of date
 const BANK=[
-["In which year did India win its first men's Cricket World Cup?","1983","1975","2011"],
-["Who captained India to the 1983 World Cup win?","Kapil Dev","Sunil Gavaskar","Ravi Shastri"],
-["Who captained India to the 2011 World Cup win?","MS Dhoni","Sachin Tendulkar","Virat Kohli"],
-["Whom did India beat in the 2011 World Cup final?","Sri Lanka","Australia","Pakistan"],
-["Where was the 2011 World Cup final played?","Wankhede, Mumbai","Eden Gardens, Kolkata","Lord's, London"],
-["Who won the first men's T20 World Cup in 2007?","India","Pakistan","Australia"],
-["Who captained India to the 2024 T20 World Cup title?","Rohit Sharma","Hardik Pandya","KL Rahul"],
-["Who hit six sixes in an over at the 2007 T20 World Cup?","Yuvraj Singh","MS Dhoni","Virender Sehwag"],
-["Who was the first player to score 100 international hundreds?","Sachin Tendulkar","Ricky Ponting","Virat Kohli"],
-["Which Indian bowler took all 10 wickets in a Test innings in 1999?","Anil Kumble","Harbhajan Singh","Javagal Srinath"],
-["Who was the first Indian to score a Test triple century?","Virender Sehwag","VVS Laxman","Sunil Gavaskar"],
-["Which Indian batter was nicknamed 'The Wall'?","Rahul Dravid","Sourav Ganguly","Cheteshwar Pujara"],
-["Who captained India to the 2025 Women's World Cup title?","Harmanpreet Kaur","Smriti Mandhana","Mithali Raj"],
-["In which year was the first IPL season?","2008","2005","2010"],
-["Which team won the first IPL?","Rajasthan Royals","Chennai Super Kings","Mumbai Indians"],
-["Which team won the IPL in 2022, its very first season?","Gujarat Titans","Lucknow Super Giants","Delhi Capitals"],
-["Which team won its first IPL title in 2025?","Royal Challengers Bengaluru","Punjab Kings","Delhi Capitals"],
-["Which team won IPL 2024?","Kolkata Knight Riders","Sunrisers Hyderabad","Rajasthan Royals"],
-["In the IPL, who gets the Orange Cap?","The top run scorer","The top wicket taker","The best fielder"],
-["In the IPL, who gets the Purple Cap?","The top wicket taker","The top run scorer","The winning captain"],
-["Chepauk is the home ground of which IPL team?","Chennai Super Kings","Mumbai Indians","Kolkata Knight Riders"],
-["Who won the first men's World Cup in 1975?","West Indies","England","Australia"],
-["Which country won the men's World Cup in 2019?","England","New Zealand","India"],
-["Which country won the men's World Cup in 2023?","Australia","India","South Africa"],
-["Who scored 400 not out in a Test innings?","Brian Lara","Don Bradman","Matthew Hayden"],
-["Who took 800 wickets in Test cricket?","Muttiah Muralitharan","Shane Warne","Anil Kumble"],
-["Don Bradman's Test batting average was about…","99.94","59.94","79.50"],
-["Who scored 264 in a single one-day international?","Rohit Sharma","Virender Sehwag","Martin Guptill"],
-["How many balls are in a normal over?","6","5","8"],
-["How long is a cricket pitch between the two sets of stumps?","22 yards","18 yards","30 yards"],
-["Three wickets in three balls in a row is called…","A hat-trick","A triple play","A maiden"],
-["An over with no runs conceded by the bowler is called…","A maiden over","A duck","A dead over"],
-["A batter out without scoring has made a…","Duck","Maiden","Bye"],
-["The ball crosses the boundary without bouncing. How many runs?","6","4","5"],
-["What does LBW stand for?","Leg before wicket","Leg behind wicket","Low ball wide"],
-["How many stumps are at each end of the pitch?","3","2","4"]];
-const read=()=>{try{return Object.assign({right:0,used:0,best:0},JSON.parse(localStorage.getItem(KEY)))}catch(e){return{right:0,used:0,best:0}}};
+["In which year did India win its first men's Cricket World Cup?","1983","1975","2011",2],
+["Who captained India to the 1983 World Cup win?","Kapil Dev","Sunil Gavaskar","Ravi Shastri",1],
+["Who captained India to the 2011 World Cup win?","MS Dhoni","Sachin Tendulkar","Virat Kohli",1],
+["Whom did India beat in the 2011 World Cup final?","Sri Lanka","Australia","Pakistan",2],
+["Where was the 2011 World Cup final played?","Wankhede, Mumbai","Eden Gardens, Kolkata","Lord's, London",2],
+["Who won the first men's T20 World Cup in 2007?","India","Pakistan","Australia",1],
+["Who captained India to the 2024 T20 World Cup title?","Rohit Sharma","Hardik Pandya","KL Rahul",1],
+["Who hit six sixes in an over at the 2007 T20 World Cup?","Yuvraj Singh","MS Dhoni","Virender Sehwag",1],
+["Who was the first player to score 100 international hundreds?","Sachin Tendulkar","Ricky Ponting","Virat Kohli",1],
+["Which Indian bowler took all 10 wickets in a Test innings in 1999?","Anil Kumble","Harbhajan Singh","Javagal Srinath",2],
+["Who was the first Indian to score a Test triple century?","Virender Sehwag","VVS Laxman","Sunil Gavaskar",2],
+["Which Indian batter was nicknamed 'The Wall'?","Rahul Dravid","Sourav Ganguly","Cheteshwar Pujara",2],
+["Who captained India to the 2025 Women's World Cup title?","Harmanpreet Kaur","Smriti Mandhana","Mithali Raj",1],
+["In which year was the first IPL season?","2008","2005","2010",2],
+["Which team won the first IPL?","Rajasthan Royals","Chennai Super Kings","Mumbai Indians",2],
+["Which team won the IPL in 2022, its very first season?","Gujarat Titans","Lucknow Super Giants","Delhi Capitals",2],
+["Which team won its first IPL title in 2025?","Royal Challengers Bengaluru","Punjab Kings","Delhi Capitals",2],
+["Which team won IPL 2024?","Kolkata Knight Riders","Sunrisers Hyderabad","Rajasthan Royals",2],
+["In the IPL, who gets the Orange Cap?","The top run scorer","The top wicket taker","The best fielder",1],
+["In the IPL, who gets the Purple Cap?","The top wicket taker","The top run scorer","The winning captain",1],
+["Chepauk is the home ground of which IPL team?","Chennai Super Kings","Mumbai Indians","Kolkata Knight Riders",1],
+["Who won the first men's World Cup in 1975?","West Indies","England","Australia",3],
+["Which country won the men's World Cup in 2019?","England","New Zealand","India",2],
+["Which country won the men's World Cup in 2023?","Australia","India","South Africa",2],
+["Who scored 400 not out in a Test innings?","Brian Lara","Don Bradman","Matthew Hayden",3],
+["Who took 800 wickets in Test cricket?","Muttiah Muralitharan","Shane Warne","Anil Kumble",3],
+["Don Bradman's Test batting average was about…","99.94","59.94","79.50",3],
+["Who scored 264 in a single one-day international?","Rohit Sharma","Virender Sehwag","Martin Guptill",2],
+["How many balls are in a normal over?","6","5","8",1],
+["How long is a cricket pitch between the two sets of stumps?","22 yards","18 yards","30 yards",2],
+["Three wickets in three balls in a row is called…","A hat-trick","A triple play","A maiden",1],
+["An over with no runs conceded by the bowler is called…","A maiden over","A duck","A dead over",1],
+["A batter out without scoring has made a…","Duck","Maiden","Bye",1],
+["The ball crosses the boundary without bouncing. How many runs?","6","4","5",1],
+["What does LBW stand for?","Leg before wicket","Leg behind wicket","Low ball wide",1],
+["How many stumps are at each end of the pitch?","3","2","4",1],
+["Who won the 2022 men's T20 World Cup?","England","Pakistan","India",3],
+["Who won the 2021 men's T20 World Cup?","Australia","New Zealand","England",3],
+["Whom did India beat in the 2024 T20 World Cup final?","South Africa","England","Australia",2],
+["Whom did India beat in the 1983 World Cup final?","West Indies","England","Pakistan",2],
+["Whom did India beat in the 2007 T20 World Cup final?","Pakistan","Sri Lanka","Australia",2],
+["Who captained India to the 2013 Champions Trophy title?","MS Dhoni","Virat Kohli","Gautam Gambhir",2],
+["Who was Player of the Tournament at the 2011 World Cup?","Yuvraj Singh","Sachin Tendulkar","Zaheer Khan",3],
+["Who was Player of the Tournament at the 2023 World Cup?","Virat Kohli","Rohit Sharma","Mohammed Shami",2],
+["Who hit the winning six in the 2011 World Cup final?","MS Dhoni","Yuvraj Singh","Gautam Gambhir",1],
+["Who was the first Indian bowler to take a Test hat-trick?","Harbhajan Singh","Anil Kumble","Irfan Pathan",3],
+["Who was the first batter to score a double century in men's ODIs?","Sachin Tendulkar","Virender Sehwag","Chris Gayle",3],
+["Who is nicknamed 'Captain Cool'?","MS Dhoni","Rahul Dravid","Kapil Dev",1],
+["Who is nicknamed 'Hitman'?","Rohit Sharma","Hardik Pandya","Rishabh Pant",1],
+["Sourav Ganguly is often called…","Dada","The Wall","Jumbo",2],
+["Which bowler was nicknamed 'Jumbo'?","Anil Kumble","Zaheer Khan","Ashish Nehra",3],
+["Which Australian spinner bowled the 'Ball of the Century' in 1993?","Shane Warne","Nathan Lyon","Brett Lee",3],
+["Who hit 175 not out in an IPL innings in 2013?","Chris Gayle","AB de Villiers","Brendon McCullum",3],
+["Who scored 158 not out in the very first IPL match?","Brendon McCullum","Chris Gayle","Suresh Raina",3],
+["Eden Gardens is in which city?","Kolkata","Mumbai","Chennai",1],
+["M. Chinnaswamy Stadium is in which city?","Bengaluru","Hyderabad","Chennai",1],
+["The Narendra Modi Stadium is in which city?","Ahmedabad","Delhi","Pune",1],
+["Which ground is called the 'Home of Cricket'?","Lord's","The Oval","MCG",2],
+["The Ashes is played between England and…","Australia","South Africa","New Zealand",2],
+["The Border-Gavaskar Trophy is played between India and…","Australia","England","Sri Lanka",2],
+["India's domestic first-class championship is the…","Ranji Trophy","Santosh Trophy","Durand Cup",1],
+["How many players from one team are on the field when fielding?","11","10","12",1],
+["How many overs does each side get in a T20 match?","20","50","10",1],
+["How many overs does each side get in a one-day international?","50","20","40",1],
+["How many days can a men's Test match last?","5","3","7",1],
+["The small pieces resting on top of the stumps are called…","Bails","Pegs","Caps",1],
+["A batter out first ball has made a…","Golden duck","Silver duck","Maiden",2],
+["How many runs make a century?","100","50","200",1],
+["A delivery that bowlers aim at the batter's feet is a…","Yorker","Bouncer","Full toss",1],
+["A leg-spinner's ball that turns the other way is a…","Googly","Yorker","Bouncer",2],
+["A ball that reaches the batter without bouncing is a…","Full toss","Half volley","Long hop",2],
+["Which signal does an umpire give for a six?","Both arms raised","One finger raised","Arm waved side to side",1],
+["Which signal does an umpire give for out?","Index finger raised","Both arms raised","Arms crossed",1],
+["What does DRS stand for?","Decision Review System","Direct Run Scoring","Delivery Rating System",2],
+["What is the usual penalty after a front-foot no-ball in T20s?","A free hit","A new batter","The over ends",1],
+["Fielding restrictions in the first overs of a T20 innings are called the…","Powerplay","Super Over","Time-out",2],
+["A tied T20 match is usually decided by a…","Super Over","Coin toss","Bowl-out of 10 overs",1],
+["Who took the first hat-trick in World Cup history?","Chetan Sharma","Kapil Dev","Wasim Akram",3],
+["Who was Player of the Match in the 1983 World Cup final?","Mohinder Amarnath","Kapil Dev","Madan Lal",3],
+["Against which team did Kapil Dev score 175 not out in 1983?","Zimbabwe","West Indies","Australia",3],
+["Who bowled the last over of the 2007 T20 World Cup final?","Joginder Sharma","Irfan Pathan","RP Singh",3],
+["Who caught Misbah-ul-Haq to win the 2007 T20 World Cup?","Sreesanth","Yuvraj Singh","Rohit Sharma",3],
+["Who took the boundary catch to dismiss David Miller in the 2024 T20 World Cup final?","Suryakumar Yadav","Ravindra Jadeja","Virat Kohli",3],
+["Who was Player of the Match in the 2024 T20 World Cup final?","Virat Kohli","Jasprit Bumrah","Hardik Pandya",3],
+["In which year did India play its first Test match?","1932","1947","1911",3],
+["Who was India's first Test captain?","CK Nayudu","Lala Amarnath","Vijay Hazare",3],
+["Who scored India's first Test century?","Lala Amarnath","CK Nayudu","Vijay Merchant",3],
+["Who was the first Indian to reach 10,000 Test runs?","Sunil Gavaskar","Sachin Tendulkar","Rahul Dravid",3],
+["How many wickets did Jim Laker take in one Test match in 1956?","19","16","15",3],
+["AB de Villiers' record ODI century in 2015 took how many balls?","31","36","45",3],
+["Against which team did Herschelle Gibbs hit six sixes in an over in 2007?","Netherlands","England","Scotland",3],
+["VVS Laxman scored his famous 281 against Australia at which ground?","Eden Gardens","Wankhede","Chepauk",3],
+["Who captained Australia to the 2003 World Cup title?","Ricky Ponting","Steve Waugh","Adam Gilchrist",3],
+["Who captained Pakistan to the 1992 World Cup title?","Imran Khan","Wasim Akram","Javed Miandad",3],
+["In which year did Sri Lanka win the men's World Cup?","1996","1992","1999",3],
+["Who captained Rajasthan Royals to the first IPL title?","Shane Warne","Rahul Dravid","Graeme Smith",3],
+["Who has taken the most Test wickets for India?","Anil Kumble","Ravichandran Ashwin","Kapil Dev",3],
+["In which year did Sachin Tendulkar make his Test debut?","1989","1991","1987",3],
+["Which Indian has scored two Test triple centuries?","Virender Sehwag","Karun Nair","Rohit Sharma",3],
+["Which New Zealander took all 10 wickets in a Test innings against India in 2021?","Ajaz Patel","Tim Southee","Kyle Jamieson",3]];
+const OVERS=5,WKTS=10,BALLS=OVERS*6;
+const read=()=>{try{return Object.assign({right:0,used:0},JSON.parse(localStorage.getItem(KEY)))}catch(e){return{right:0,used:0}}};
 let st=read();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+/* overs used to cost 15 right answers; carry old progress into stars once */
+if(!st.v){const used=st.used||0;st.right=used*NEED+Math.max(0,Math.round(((st.right||0)-used*15)*NEED/15));st.v=2;save()}
 const ready=()=>Math.floor(st.right/NEED)-st.used;
 const el=id=>document.getElementById(id);
 const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let deck=[],balls,runs,wkts,log;
-function refresh(){const b=el("cricketBtn"),n=ready();b.disabled=n<1;b.textContent=n>0?`🏏 Play your over! (${n} ready)`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
-const score=()=>`<div class="big">${runs}/${wkts}</div><p style="text-align:center">${log.join(" ")||"New over"}${st.best?` · Best: ${st.best}`:""}</p>`;
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+/* st.m = match in progress: side, balls, runs, wkts, left (balls left in the paid over), log, first (1st innings) */
+const open_=()=>st.m&&st.m.left>0;
+function refresh(){const b=el("cricketBtn"),n=ready();b.disabled=!(n>0||open_());
+ b.textContent=open_()?`🏏 Finish your over (${plural(st.m.left,"ball")})`:n>0?`🏏 ${st.m?"Next over of your match":"New match"} (${n} ready)`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
 function btns(list){const d=document.createElement("div");d.className="opts";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;b.className=c||"";b.onclick=f;d.append(b)});el("cbody").append(d)}
+const leave=()=>{subject=null;home()};
 /* [name, runs if right, chance of OUT if wrong] */
 const SHOTS=[["Push",1,0],["Sweep",2,.25],["Cover drive",3,.4],["Straight drive",4,.5],["Pull shot",5,.75],["Helicopter",6,1]];
+/* [name, chance of WICKET if right, runs given if wrong] */
+const BOWL=[["Good length",0,1],["Bouncer",.25,2],["Googly",.5,3],["Reverse swing",.65,4],["Knuckleball",.8,5],["Yorker",1,6]];
+const CPU=[0,1,1,2,4,6]; /* what the computer scores off a good ball that takes no wicket */
 function menu(list){btns(list);const d=el("cbody").lastChild;d.style.justifyContent="center";d.querySelectorAll("button").forEach(x=>x.style.whiteSpace="pre-line")}
 /* each ball: 4 or 5 options, always including a safe, a medium and a big one */
 const some=l=>{const keep=[0,2,4].map(i=>l[i+Math.floor(Math.random()*2)]),extra=mix(l.filter(x=>!keep.includes(x))).slice(0,1+Math.floor(Math.random()*2));return l.filter(x=>keep.includes(x)||extra.includes(x))};
 const pct=p=>Math.round(p*100)+"%";
-function shot(){el("cbody").innerHTML=score()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your shot.<br><small>Bigger shot = more runs, more risk if you get it wrong.</small></p>`;
- menu(some(SHOTS).map(s=>[`${s[0]}\n${s[1]} run${s[1]>1?"s":""} · risk ${pct(s[2])}`,()=>ball(s)]))}
-function ball([name,r,risk]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
- el("cbody").innerHTML=score()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
- btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;let msg;
-  if(o===right){runs+=r;log.push(r);msg=`${name}! `+(r===6?"SIX! 🚀":r===4?"FOUR! 🔥":`${r} run${r>1?"s":""} 🏃`)}else if(Math.random()<risk){wkts++;log.push("W");msg="OUT! ☝️"}else{log.push("•");msg=risk?"Beaten, but you survive! 😅":"Dot ball."}
-  const over=balls===6||wkts===2,record=over&&runs>st.best;if(record){st.best=runs;save()}
-  el("cbody").innerHTML=score()+`<div class="card" style="text-align:center"><h2>${msg}</h2>${o===right?"":"<p></p>"}${over?`<p><b>Innings over: ${runs} runs.</b>${record?" New best! 🏆":""}</p>`:""}</div>`;
-  if(o!==right)el("cbody").querySelector(".card p").textContent="Right answer: "+right;
-  btns([[over?"Done":"Next ball →",over?()=>{subject=null;home()}:shot,"primary"]])}]))}
-/* bowling: pick a delivery, then answer */
-/* [name, chance of WICKET if right, runs given if wrong] */
-const BOWL=[["Good length",0,1],["Bouncer",.25,2],["Googly",.5,3],["Reverse swing",.65,4],["Knuckleball",.8,5],["Yorker",1,6]];
-let row_=0;
-const figures=()=>`<div class="big">${wkts}/${runs}</div><p style="text-align:center">wickets / runs<br>${log.join(" ")||"New over"}${st.bowl?` · Best: ${st.bowl[0]}/${st.bowl[1]}`:""}</p>`;
-function delivery(){el("cbody").innerHTML=figures()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your delivery.<br><small>Answer right for a chance of a wicket. Wrong gives away runs.</small></p>`;
- menu(some(BOWL).map(d=>[`${d[0]}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>bowl(d)]))}
-function bowl([name,chance,cost]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
- el("cbody").innerHTML=figures()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
- btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;const ok=o===right,wicket=ok&&Math.random()<chance;
-  const given=ok?0:cost;runs+=given;if(wicket)wkts++;row_=wicket?row_+1:0;log.push(wicket?"W":given||"•");
-  const msg=wicket?(row_===3?"HAT-TRICK! 🎩":`${name}: WICKET! 🎯`):ok?"Dot ball. Tight bowling!":given===6?"Hit for SIX! 😮":`${given} run${given>1?"s":""} conceded.`;
-  const over=balls===6,record=over&&(!st.bowl||wkts>st.bowl[0]||(wkts===st.bowl[0]&&runs<st.bowl[1]));if(record){st.bowl=[wkts,runs];save()}
-  el("cbody").innerHTML=figures()+`<div class="card" style="text-align:center"><h2>${msg}</h2><p class="ans"></p>${over?`<p><b>Over done: ${wkts} wicket${wkts===1?"":"s"} for ${runs} run${runs===1?"":"s"}.</b>${runs===0?" Maiden over! 👏":""}${record?" New best! 🏆":""}</p>`:""}</div>`;
-  if(!ok)el("cbody").querySelector(".ans").textContent="Right answer: "+right;
-  btns([[over?"Done":"Next ball →",over?()=>{subject=null;home()}:delivery,"primary"]])}]))}
-/* one earned over: bat or bowl. It is only used up once he chooses. */
-function start_(play){st.used++;save();balls=runs=wkts=row_=0;log=[];play()}
-el("cricketBtn").onclick=()=>{if(ready()<1)return;show("cricket");el("cbody").innerHTML='<h2 style="text-align:center">Toss time! What will you do with this over?</h2>';
- btns([["🏏 Bat",()=>start_(shot),"primary"],["🎯 Bowl",()=>start_(delivery),"primary"]])};
-el("cquit").onclick=()=>{subject=null;home()};
-window.cricket={add(){st.right++;save();refresh();return st.right%NEED===0},refresh,ready};
+/* no question repeats until the whole bank has been asked */
+function draw(lv){const d=st.decks||(st.decks={});if(!d[lv]||!d[lv].length)d[lv]=mix(BANK.map((q,i)=>i).filter(i=>BANK[i][4]===lv));const q=BANK[d[lv].pop()];save();return q}
+/* SHOTS and BOWL are in pairs: first two easy, next two medium, last two hard */
+const level=(list,pick)=>Math.floor(list.indexOf(pick)/2)+1;
+const stars_=n=>"⭐".repeat(n);
+function board(m){const bat=m.side==="bat",need=m.first?m.first.runs+1-m.runs:0,left=BALLS-m.balls;
+ const chase=!m.first?"1st innings":need<=0?"Target passed":!left||m.wkts===WKTS?"Innings over":bat?`You need ${plural(need,"run")} from ${plural(left,"ball")}`:`Computer needs ${plural(need,"run")} from ${plural(left,"ball")}`;
+ const r=st.rec;
+ return `<div class="big">${m.runs}/${m.wkts}</div><p style="text-align:center"><b>${bat?"🏏 You are batting":"🎯 You are bowling"}</b> · Overs ${Math.floor(m.balls/6)}.${m.balls%6} of ${OVERS}<br>${chase}<br>This over: ${m.log.join(" ")||"–"}${r?`<br><small>Matches won: ${r.won} of ${r.played}</small>`:""}</p>`}
+function turn(){const m=st.m,bat=m.side==="bat";
+ el("cbody").innerHTML=board(m)+`<p style="text-align:center"><b>Pick your ${bat?"shot":"delivery"}.</b><br><small>⭐ = how hard the question is.<br>${bat?"Bigger shot = more runs, more risk if you get it wrong.":"Right answer: chance of a wicket. Wrong gives away runs."}</small></p>`;
+ menu(bat?some(SHOTS).map(s=>[`${s[0]} ${stars_(level(SHOTS,s))}\n${plural(s[1],"run")} · risk ${pct(s[2])}`,()=>ask(s)]):some(BOWL).map(d=>[`${d[0]} ${stars_(level(BOWL,d))}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>ask(d)]))}
+function ask(pick){const lv=level(st.m.side==="bat"?SHOTS:BOWL,pick),[q,right,w1,w2]=draw(lv),wrong=[w1,w2];
+ el("cbody").innerHTML=board(st.m)+`<p style="text-align:center">${stars_(lv)} ${["Easy","Medium","Hard"][lv-1]} question</p><p><b></b></p>`;el("cbody").querySelector("p:last-child b").textContent=q;
+ btns(mix([right,...wrong]).map(o=>[o,()=>ball(pick,o===right,right)]))}
+function ball(pick,ok,right){const m=st.m,[name,a,b]=pick;let msg,got=0,out=false;
+ if(m.side==="bat"){
+  if(ok){got=a;msg=`${name}! `+(a===6?"SIX! 🚀":a===4?"FOUR! 🔥":`${plural(a,"run")} 🏃`)}
+  else if(Math.random()<b){out=true;msg="OUT! ☝️"}else msg=b?"Beaten, but you survive! 😅":"Dot ball."
+ }else{
+  if(ok&&Math.random()<a){out=true;msg=`${name}: WICKET! 🎯`}
+  else{got=ok?CPU[Math.floor(Math.random()*CPU.length)]:b;msg=got===0?"Dot ball. Tight bowling!":got===6?"Hit for SIX! 😮":got===4?"Hit for FOUR!":`${plural(got,"run")} conceded.`}
+  m.row=out?(m.row||0)+1:0;if(m.row===3)msg="HAT-TRICK! 🎩"
+ }
+ m.balls++;m.left--;m.runs+=got;m.overRuns+=got;if(out)m.wkts++;m.log.push(out?"W":got||"•");
+ const done=m.balls===BALLS||m.wkts===WKTS||!!(m.first&&m.runs>m.first.runs);
+ if(done)m.left=0;
+ let end="",view=board(m);
+ if(m.side==="bowl"&&m.log.length===6&&m.overRuns===0)end+="<p>Maiden over! 👏</p>";
+ if(done&&!m.first){
+  end+=`<p><b>Innings over: ${m.runs}/${m.wkts}.</b><br>${m.side==="bat"?`Now bowl. Computer needs ${m.runs+1} to win.`:`Now bat. You need ${m.runs+1} to win.`}</p>`;
+  st.m={side:m.side==="bat"?"bowl":"bat",balls:0,runs:0,wkts:0,left:0,log:[],overRuns:0,first:{runs:m.runs,wkts:m.wkts}};
+ }else if(done){
+  const you=m.side==="bat"?m.runs:m.first.runs,cpu=m.side==="bat"?m.first.runs:m.runs,r=st.rec||(st.rec={won:0,played:0});
+  r.played++;if(you>cpu)r.won++;st.m=null;view=board(m);
+  end+=`<h2>${you>cpu?"YOU WIN! 🏆":you<cpu?"Computer wins. Rematch? 💪":"It's a TIE! 🤝"}</h2><p>You ${you} · Computer ${cpu}</p>`;
+ }else if(m.left===0)end+="<p><b>Over complete.</b> Match saved.</p>";
+ const stop=done||m.left===0;
+ save();refresh();
+ el("cbody").innerHTML=view+`<div class="card" style="text-align:center"><h2>${msg}</h2><p class="ans"></p>${end}</div>`;
+ if(!ok)el("cbody").querySelector(".ans").textContent="Right answer: "+right;
+ btns([[stop?"Done":"Next ball →",stop?leave:turn,"primary"]])}
+/* an earned over is used up only when it starts; leaving mid-over keeps the remaining balls */
+function startOver(){const m=st.m;st.used++;m.left=Math.min(6,BALLS-m.balls);m.log=[];m.overRuns=0;m.row=0;save();turn()}
+el("cricketBtn").onclick=()=>{if(!open_()&&ready()<1)return;show("cricket");
+ if(open_())return turn();
+ if(st.m)return startOver();
+ el("cbody").innerHTML=`<h2 style="text-align:center">Toss time! ${OVERS} overs each side.</h2><p style="text-align:center">You vs Computer. What will you do first?</p>`;
+ const go=side=>()=>{st.m={side,balls:0,runs:0,wkts:0,left:0,log:[],first:null};startOver()};
+ btns([["🏏 Bat first",go("bat"),"primary"],["🎯 Bowl first",go("bowl"),"primary"]])};
+el("cquit").onclick=leave;
+window.cricket={add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();return Math.floor(st.right/NEED)>was},refresh,ready};
 refresh();
 })();

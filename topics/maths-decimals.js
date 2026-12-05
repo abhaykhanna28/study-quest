@@ -51,30 +51,31 @@ const whys=()=>{const a=R(2,9),b=R(1,9),c=R(3,8);return shuf([
  explain(`Is 0.0${b} the same as 0.${b}? Explain.`,`No. In 0.${b} the ${b} means tenths. In 0.0${b} it means hundredths, which is ten times smaller.`)])};
 
 /* skill names feed the report card */
-const tag=(skill,f)=>(...a)=>Object.assign(f(...a),{skill});
-placeQ=tag("Place value",placeQ);
-expandQ=tag("Expanded form",expandQ);
-describeQ=tag("Writing numbers",describeQ);
-nameQ=tag("Number names",nameQ);
-sumDecQ=tag("Expanded form",sumDecQ);
-toFracQ=tag("Decimal to fraction",toFracQ);
-fracDecQ=tag("Fraction to decimal",fracDecQ);
-padQ=tag("Four decimal places",padQ);
-equalQ=tag("Equal values",equalQ);
-eqF=tag("Equivalent fractions",eqF);
-tfQ=tag("True or false",tfQ);
-cmpQ=tag("Comparing",cmpQ);
-orderQ=tag("Ordering",orderQ);
-roundQ=tag("Rounding",roundQ);
-possibleQ=tag("Rounding backwards",possibleQ);
-subQ=tag("Subtraction",subQ);
-addQ=tag("Addition",addQ);
-mulQ=tag("Multiplication",mulQ);
-tensQ=tag("× and ÷ by 10, 100, 1000",tensQ);
-divQ=tag("Division",divQ);
-line=tag("Number line",line);
-words.forEach((f,i)=>words[i]=tag("Word problems",f));
-const whysTagged=()=>whys().map(q=>Object.assign(q,{skill:"Explaining why"}));
+/* level = stars for getting it right first time: 1 easy, 2 medium, 3 hard */
+const tag=(skill,level,f)=>(...a)=>Object.assign(f(...a),{skill,level});
+placeQ=tag("Place value",1,placeQ);
+expandQ=tag("Expanded form",2,expandQ);
+describeQ=tag("Writing numbers",2,describeQ);
+nameQ=tag("Number names",1,nameQ);
+sumDecQ=tag("Expanded form",2,sumDecQ);
+toFracQ=tag("Decimal to fraction",3,toFracQ);
+fracDecQ=tag("Fraction to decimal",2,fracDecQ);
+padQ=tag("Four decimal places",1,padQ);
+equalQ=tag("Equal values",1,equalQ);
+eqF=tag("Equivalent fractions",2,eqF);
+tfQ=tag("True or false",1,tfQ);
+cmpQ=tag("Comparing",1,cmpQ);
+orderQ=tag("Ordering",2,orderQ);
+roundQ=tag("Rounding",2,roundQ);
+possibleQ=tag("Rounding backwards",3,possibleQ);
+subQ=tag("Subtraction",2,subQ);
+addQ=tag("Addition",2,addQ);
+mulQ=tag("Multiplication",3,mulQ);
+tensQ=tag("× and ÷ by 10, 100, 1000",2,tensQ);
+divQ=tag("Division",3,divQ);
+line=tag("Number line",2,line);
+words.forEach((f,i)=>words[i]=tag("Word problems",3,f));
+const whysTagged=()=>whys().map(q=>Object.assign(q,{skill:"Explaining why",level:1}));
 const rounds=[
  {id:"tricky",name:"⚡ Tricky spots",sub:"The sneaky ones. Slow and steady!",make:()=>shuf([padQ(),padQ(),roundQ("ten"),roundQ("ten"),tensQ(1),tensQ(3),eqF(),divQ(0),divQ(3),words[3](),words[5](),whysTagged()[0]])},
  {id:"place",name:"Place value",sub:"Places, expanded form, number names",make:()=>[placeQ(),placeQ(),placeQ(),expandQ(),sumDecQ(),describeQ(),nameQ(),placeQ()]},
