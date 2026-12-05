@@ -51,9 +51,11 @@ function btns(list){const d=document.createElement("div");d.className="opts";lis
 /* [name, runs if right, chance of OUT if wrong] */
 const SHOTS=[["Push",1,0],["Sweep",2,.25],["Cover drive",3,.4],["Straight drive",4,.5],["Pull shot",5,.75],["Helicopter",6,1]];
 function menu(list){btns(list);const d=el("cbody").lastChild;d.style.justifyContent="center";d.querySelectorAll("button").forEach(x=>x.style.whiteSpace="pre-line")}
+/* each ball: one safe, one medium, one big option, picked at random */
+const some=l=>[0,2,4].map(i=>l[i+Math.floor(Math.random()*2)]);
 const pct=p=>Math.round(p*100)+"%";
 function shot(){el("cbody").innerHTML=score()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your shot.<br><small>Bigger shot = more runs, more risk if you get it wrong.</small></p>`;
- menu(SHOTS.map(s=>[`${s[0]}\n${s[1]} run${s[1]>1?"s":""} · risk ${pct(s[2])}`,()=>ball(s)]))}
+ menu(some(SHOTS).map(s=>[`${s[0]}\n${s[1]} run${s[1]>1?"s":""} · risk ${pct(s[2])}`,()=>ball(s)]))}
 function ball([name,r,risk]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
  el("cbody").innerHTML=score()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
  btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;let msg;
@@ -68,7 +70,7 @@ const BOWL=[["Good length",0,1],["Bouncer",.25,2],["Googly",.5,3],["Reverse swin
 let row_=0;
 const figures=()=>`<div class="big">${wkts}/${runs}</div><p style="text-align:center">wickets / runs<br>${log.join(" ")||"New over"}${st.bowl?` · Best: ${st.bowl[0]}/${st.bowl[1]}`:""}</p>`;
 function delivery(){el("cbody").innerHTML=figures()+`<p style="text-align:center"><b>Ball ${balls+1} of 6.</b> Pick your delivery.<br><small>Answer right for a chance of a wicket. Wrong gives away runs.</small></p>`;
- menu(BOWL.map(d=>[`${d[0]}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>bowl(d)]))}
+ menu(some(BOWL).map(d=>[`${d[0]}\nwicket ${pct(d[1])} · miss ${d[2]}`,()=>bowl(d)]))}
 function bowl([name,chance,cost]){if(!deck.length)deck=mix(BANK);const[q,right,...wrong]=deck.pop();
  el("cbody").innerHTML=figures()+`<p><b></b></p>`;el("cbody").querySelector("b").textContent=q;
  btns(mix([right,...wrong]).map(o=>[o,()=>{balls++;const ok=o===right,wicket=ok&&Math.random()<chance;
