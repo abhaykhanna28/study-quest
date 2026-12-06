@@ -105,7 +105,7 @@ const BANK=[
 ["Which New Zealander took all 10 wickets in a Test innings against India in 2021?","Ajaz Patel","Tim Southee","Kyle Jamieson",3]];
 const OVERS=5,WKTS=10,BALLS=OVERS*6;
 const read=()=>{try{return Object.assign({right:0,used:0},JSON.parse(localStorage.getItem(KEY)))}catch(e){return{right:0,used:0}}};
-let st=read();const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+let st=read();const save=()=>{st.ts=Date.now();try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* an over used to cost 15 right answers, then 25 stars; carry old progress over once */
 if(st.v!==3){const used=st.used||0,right=st.right||0,spare=st.v===2?right-used*25:Math.round((right-used*15)*25/15);st.right=used*NEED+Math.max(0,spare);st.v=3;save()}
 const ready=()=>Math.floor(st.right/NEED)-st.used;
@@ -203,7 +203,7 @@ function toss(teams){const go=side=>()=>{st.m={side,balls:0,runs:0,wkts:0,left:0
  ask_(`Toss time! ${teams[0]} v ${teams[1]}`,[["🏏 Bat first",go("bat"),"primary"],["🎯 Bowl first",go("bowl"),"primary"]])}
 function showStats(){const s=stats(),r=st.rec||{won:0,played:0},lost=r.played-r.won-s.tied;
  const box=(v,l)=>`<div class="card" style="text-align:center"><div class="big">${v}</div>${l}</div>`;
- show("cricket");el("cbody").innerHTML=`<h2 style="text-align:center">📊 Cricket stats</h2><div class="grid">${box(r.played,"matches")}${box(r.won,"won")}${box(lost,"lost")}${box(s.tied,"tied")}${box(s.sixes,"sixes hit")}${box(s.fours,"fours hit")}${box(s.wkts,"wickets taken")}${box(s.hats,"hat-tricks")}${box(s.high,"highest score")}</div>`+
+ show("cricket");el("cbody").innerHTML=`<h2 style="text-align:center">📊 Cricket stats</h2><p style="text-align:center"><small>Play on this device only.</small></p><div class="grid">${box(r.played,"matches")}${box(r.won,"won")}${box(lost,"lost")}${box(s.tied,"tied")}${box(s.sixes,"sixes hit")}${box(s.fours,"fours hit")}${box(s.wkts,"wickets taken")}${box(s.hats,"hat-tricks")}${box(s.high,"highest score")}</div>`+
   (s.recent.length?`<h2>Last matches</h2><ul>${s.recent.map(x=>`<li>${x}</li>`).join("")}</ul>`:"<p>Finish a match to see it here.</p>")}
 el("statsBtn").onclick=showStats;
 /* leaving in the middle of an over still reports the score so far */

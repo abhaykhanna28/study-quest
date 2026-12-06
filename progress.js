@@ -11,7 +11,7 @@ const stat=a=>({n:a.length,right:a.filter(x=>x.ok).length,secs:a.reduce((s,x)=>s
 const pct=s=>s.n?Math.round(100*s.right/s.n)+"%":"–";
 let all=[],tab="study";
 const TABS=[["study","📚 Study"],["mental","🚀 Mental maths"],["tour","🌍 World Tour"],["reward","🏏 Stars and cricket"]];
-const kind=x=>x.subject==="Stars"||x.subject==="Cricket"?"reward":x.topic==="Mental maths"?"mental":x.topic==="World Tour"?"tour":"study";
+const kind=x=>x.subject==="Stamps"||x.topic==="Stats"?"snap":x.subject==="Stars"||x.subject==="Cricket"?"reward":x.topic==="Mental maths"?"mental":x.topic==="World Tour"?"tour":"study";
 function draw(rows){
   all=rows.map(r=>({t:r[0],attempt:r[1],subject:r[2],topic:r[3],round:r[4],skill:r[6],q:r[7],ok:r[8]==="Right",no:Number(r[5])||0,secs:Number(r[9])||0}));
   show();
@@ -19,7 +19,7 @@ function draw(rows){
 function show(){
   if(!all.length){$("body").innerHTML="<p>No answers logged yet.</p>";return}
   const a=all.filter(x=>kind(x)===tab);
-  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+(tab==="reward"?reward(a):a.length?summary(a)+({study,mental,tour})[tab](a):"<p>Nothing here yet.</p>");
+  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+(tab==="reward"?cricketTotals()+reward(a):(tab==="tour"?passport():"")+(a.length?summary(a)+({study,mental,tour})[tab](a):"<p>Nothing here yet.</p>"));
   $("body").insertAdjacentHTML("afterbegin",todayBox());
   $("body").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;show()});
 }
@@ -33,10 +33,26 @@ const date=t=>fmt(t,{day:"numeric",month:"short"}),when=t=>fmt(t,{day:"numeric",
 const day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
 const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,15);return "<h2>Recent misses</h2>"+(m.length?table(["When",...head],m.map(x=>[date(x.t),...cell(x)])):"<p>Nothing missed. 🎉</p>")};
 const trips=a=>[...group(a,x=>String(x.attempt))].reverse().slice(0,20).map(([,l])=>({l,s:stat(l)}));
+/* totals sent by the child's device. If several devices have played, use the one with the most stars (his iPad, not a parent's phone). */
+function snaps(){const s=all.filter(x=>kind(x)==="snap");if(!s.length)return[];
+  /* the child's iPad is the device with the most stamps; stars break a tie */
+  const score={};s.forEach(x=>{const d=String(x.attempt),o=score[d]||(score[d]={st:{},stars:0});o.stars=Math.max(o.stars,x.no);
+    if(x.subject==="Stamps")o.st[x.round]=String(x.q).split(" ").filter(Boolean).length});
+  const n=d=>Object.values(score[d].st).reduce((a,b)=>a+b,0)*1e6+score[d].stars;
+  const best=Object.keys(score).reduce((m,d)=>n(d)>n(m)?d:m);return s.filter(x=>String(x.attempt)===best)}
+const SENT="<p>Open the app once on his iPad and this fills in.</p>";
+function cricketTotals(){const x=snaps().filter(x=>x.topic==="Stats").pop();if(!x)return "<h2>Cricket stats so far</h2>"+SENT;
+  const v=String(x.q).split(" ");return "<h2>Cricket stats so far</h2><div class=\"nums\">"+["matches","won","lost","tied","sixes","fours","wickets","hat-tricks","highest score"].map((l,i)=>`<div><b>${esc(v[i]||0)}</b>${l}</div>`).join("")+"</div>"}
+const flag=c=>[...c].map(l=>String.fromCodePoint(0x1F1E6+l.charCodeAt(0)-65)).join("");
+const country=c=>{try{return new Intl.DisplayNames(["en"],{type:"region"}).of(c)}catch(e){return c}};
+function passport(){const latest=new Map(snaps().filter(x=>x.subject==="Stamps").map(x=>[x.round,String(x.q).split(" ").filter(c=>/^[A-Z]{2}$/.test(c))]));
+  if(!latest.size)return "<h2>Passport stamps</h2>"+SENT;
+  const total=[...latest.values()].reduce((n,l)=>n+l.length,0);
+  return `<h2>Passport stamps: ${total}</h2>`+[...latest].filter(([,l])=>l.length).map(([k,l])=>`<p><b>${esc(k)} (${l.length})</b><br>${l.map(c=>`${flag(c)} ${esc(country(c))}`).join(" · ")}</p>`).join("")}
 /* stars and cricket */
 const stars=a=>a.filter(x=>x.subject==="Stars").reduce((s,x)=>(s[x.topic==="Lost"?"lost":"won"]+=x.no,s),{won:0,lost:0});
 /* one line per match: its latest score in the list given */
-const matches=a=>[...group(a.filter(x=>x.subject==="Cricket"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).reverse();
+const matches=a=>[...group(a.filter(x=>x.subject==="Cricket"&&x.topic==="Match"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).reverse();
 function todayBox(){const t=new Date().toDateString(),a=all.filter(x=>new Date(x.t).toDateString()===t),s=stars(a),m=matches(a);
   return `<h2>Today</h2><div class="nums"><div><b>⭐ ${s.won-s.lost}</b>stars today<br>${s.won} earned · ${s.lost} lost</div><div style="grid-column:span 2"><b>🏏</b>${m.length?m.map(x=>`${esc(x.q).replace(" · ","<br>")}<br><small>${esc(x.skill)}</small>`).join("<br>"):"No cricket today"}</div></div>`}
 function reward(a){if(!a.length)return "<p>Stars and scores show here from now on.</p>";
