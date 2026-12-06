@@ -1,7 +1,7 @@
 /* Sync across devices. A parent types the family PIN once on each device; the device then keeps only a random token.
    Every few seconds the device merges its progress with the copy in the sheet, so any device shows the same stars, rounds, cricket and passport. */
 (()=>{
-const KEYS=["cricket-v1","report-v1","rocket-v1","tour-v1"],TOKEN="sync-token",WHEN="sync-at",el=id=>document.getElementById(id);
+const KEYS=["cricket-v1","report-v1","rocket-v1","tour-v1"],TOKEN="sync-token",OFF="sync-off",WHEN="sync-at",el=id=>document.getElementById(id);
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const parse=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
 const same=(a,b)=>a===b||new Date(a).toDateString()===new Date(b).toDateString();
@@ -33,7 +33,8 @@ async function call(body){const t=JSON.stringify(body);
 let busy=false,failed=false,lastLocal="",pending=null;
 const idle=()=>!el("home").hidden||!el("report").hidden||!el("backup").hidden;
 function apply(m){KEYS.forEach(k=>set(k,m[k]));set(WHEN,String(Date.now()));location.reload()}
-async function sync(){const token=get(TOKEN);if(!token||busy)return;busy=true;
+const on=()=>!get(OFF)&&!!SYNC_TOKEN;
+async function sync(){const token=SYNC_TOKEN;if(!on()||busy)return;busy=true;
  try{const{data}=await call({action:"load",token}),cloud=data?JSON.parse(data):{},local=snapshot(),m=merge(local,cloud);
   if(text(m)!==text(local)){if(idle())return apply(m);pending=m}   /* he is mid-game: apply when he is back at the home screen */
   const want=pending||m;
@@ -41,19 +42,20 @@ async function sync(){const token=get(TOKEN);if(!token||busy)return;busy=true;
   lastLocal=text(local);failed=false;set(WHEN,String(Date.now()))}
  catch(e){failed=true}
  busy=false;label()}
-function label(){el("cloudBtn").textContent=!get(TOKEN)?"☁️ Sync: off":failed?"☁️ Sync: waiting":"☁️ Sync: on"}
-setInterval(()=>{if(pending&&idle()){const m=pending;pending=null;apply(m)}else if(get(TOKEN)&&text(snapshot())!==lastLocal)sync()},4000);
+function label(){el("cloudBtn").textContent=!on()?"☁️ Sync: off":failed?"☁️ Sync: waiting":"☁️ Sync: on"}
+setInterval(()=>{if(pending&&idle()){const m=pending;pending=null;apply(m)}else if(on()&&text(snapshot())!==lastLocal)sync()},4000);
 setInterval(sync,30000);addEventListener("online",sync);
 document.addEventListener("visibilitychange",sync);
 /* ---- the Sync screen ---- */
-function page(){const box=el("bbox"),linked=!!get(TOKEN);
- if(linked){const at=+get(WHEN);
-  box.innerHTML=`<h2 style="text-align:center">${failed?"Waiting for the internet":"Sync is on ✅"}</h2><p style="text-align:center">${at?"Last synced "+new Date(at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Not synced yet"}</p><p style="text-align:center">Stars, rounds, cricket, rocket and World Tour are shared with every device that is turned on.</p><div class="actions"><button id="bnow" class="primary">Sync now</button></div>`;
-  el("bnow").onclick=()=>{el("bnow").textContent="Syncing…";sync().then(page)};return}
- box.innerHTML=`<h2 style="text-align:center">Turn on sync (parent)</h2><p>Type the family PIN to share progress with the child's other devices. The PIN is not kept on this device. Do this once on each device.</p><form><input id="bpin" type="password" autocomplete="off" aria-label="Family PIN" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line)"><p style="text-align:center"><button class="primary">Turn on sync</button></p></form><p id="bmsg" role="status" style="text-align:center"></p>`;
- box.querySelector("form").onsubmit=async e=>{e.preventDefault();const pin=el("bpin").value;if(!pin)return;const msg=el("bmsg");msg.textContent="Checking…";
-  try{const{token}=await call({action:"link",pin});el("bpin").value="";set(TOKEN,token);msg.textContent="Syncing…";await sync();page()}
-  catch(err){msg.textContent=err instanceof TypeError||err instanceof SyntaxError?"Couldn't reach the sync. Check the internet.":err.message}}}
+function page(){const box=el("bbox");
+ if(on()){const at=+get(WHEN);
+  box.innerHTML=`<h2 style="text-align:center">${failed?"Waiting for the internet":"Sync is on ✅"}</h2><p style="text-align:center">${at?"Last synced "+new Date(at).toLocaleString("en-IN",{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"}):"Not synced yet"}</p><p style="text-align:center">Stars, rounds, cricket, rocket and World Tour are shared with every device.</p><div class="actions"><button id="bnow" class="primary">Sync now</button><button id="boff">Turn off (parent)</button></div><div id="bask"></div>`;
+  el("bnow").onclick=()=>{el("bnow").textContent="Syncing…";sync().then(page)};
+  el("boff").onclick=()=>{el("bask").innerHTML=`<form><p>Type the parent passcode to turn sync off on this device.</p><input id="bpin" type="password" autocomplete="off" aria-label="Parent passcode" style="width:100%;font:inherit;padding:12px;border-radius:12px;border:2px solid var(--line)"><p style="text-align:center"><button class="primary">Turn off</button></p></form><p id="bmsg" role="status" style="text-align:center"></p>`;
+   el("bask").querySelector("form").onsubmit=async e=>{e.preventDefault();const pin=el("bpin").value;if(!pin)return;el("bmsg").textContent="Checking…";
+    try{await call({action:"link",pin});set(OFF,"1");label();page()}catch(err){el("bmsg").textContent=err instanceof TypeError||err instanceof SyntaxError?"Couldn't check. Check the internet.":err.message}}};return}
+ box.innerHTML=`<h2 style="text-align:center">Sync is off</h2><p style="text-align:center">Progress on this device is not being shared.</p><div class="actions"><button id="bon" class="primary">Turn on sync</button></div>`;
+ el("bon").onclick=()=>{set(OFF,null);label();sync().then(page)}}
 el("cloudBtn").onclick=()=>{show("backup");page()};
 el("bquit").onclick=()=>{subject=null;home()};
 el("cloudBtn").textContent="☁️ Sync";label();sync();
