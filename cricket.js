@@ -203,7 +203,7 @@ function toss(teams){const go=side=>()=>{st.m={side,balls:0,runs:0,wkts:0,left:0
  ask_(`Toss time! ${teams[0]} v ${teams[1]}`,[["🏏 Bat first",go("bat"),"primary"],["🎯 Bowl first",go("bowl"),"primary"]])}
 function showStats(){const s=stats(),r=st.rec||{won:0,played:0},lost=r.played-r.won-s.tied;
  const box=(v,l)=>`<div class="card" style="text-align:center"><div class="big">${v}</div>${l}</div>`;
- show("cricket");el("cbody").innerHTML=`<h2 style="text-align:center">📊 Cricket stats</h2><div class="grid">${box(r.played,"matches")}${box(r.won,"won")}${box(lost,"lost")}${box(s.tied,"tied")}${box(s.sixes,"sixes hit")}${box(s.fours,"fours hit")}${box(s.wkts,"wickets taken")}${box(s.hats,"hat-tricks")}${box(s.high,"highest score")}</div>`+
+ show("cricket");el("cbody").innerHTML=`<h2 style="text-align:center">📊 Cricket stats</h2><p style="text-align:center"><small>Play on this device only.</small></p><div class="grid">${box(r.played,"matches")}${box(r.won,"won")}${box(lost,"lost")}${box(s.tied,"tied")}${box(s.sixes,"sixes hit")}${box(s.fours,"fours hit")}${box(s.wkts,"wickets taken")}${box(s.hats,"hat-tricks")}${box(s.high,"highest score")}</div>`+
   (s.recent.length?`<h2>Last matches</h2><ul>${s.recent.map(x=>`<li>${x}</li>`).join("")}</ul>`:"<p>Finish a match to see it here.</p>")}
 el("statsBtn").onclick=showStats;
 /* leaving in the middle of an over still reports the score so far */

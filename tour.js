@@ -29,7 +29,7 @@ const centre=n=>(n.style.textAlign="center",n);
 function menu(){body().innerHTML="";centre(add("h2","🌍 World Tour"));centre(add("p",`Pick a continent. Each trip visits ${TRIP} countries: get the capital AND flag right to stamp your passport.`));
  centre(add("p",leftText()));
  const d=row();Object.keys(WORLD).forEach(n=>button(d,`${n} · ${count(n)}/${WORLD[n].length} 🛂`,()=>start(n)).disabled=!left());button(row(),"📘 My passport",passport,"primary")}
-function passport(){body().innerHTML="";centre(add("h2","📘 My passport"));
+function passport(){body().innerHTML="";centre(add("h2","📘 My passport"));centre(add("small","Stamps earned on this device only."));
  Object.keys(WORLD).forEach(n=>{add("h2",`${n}: ${count(n)} of ${WORLD[n].length}`);const p=add("p",WORLD[n].filter(stamped).map(x=>`${flag(x[0])} ${x[1]}`).join("  ·  ")||"No stamps yet.")});
  button(row(),"← Back",menu)}
 /* missed countries first, then half-stamped ones, then new ones, then revision */
