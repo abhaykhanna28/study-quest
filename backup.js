@@ -15,7 +15,8 @@ function mergeRocket(a,b){const day=a.day===b.day?a.day:(Date.parse(a.day)>Date.
  return{...a,...b,best:n("best"),right:n("right"),falls:n("falls"),day,trips:a.day===b.day?n("trips"):(day===a.day?a.trips:b.trips)}}
 function mergeReport(a,b){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.done||0)>(o.done||0))m.set(x.id,x)});return[...m.values()].sort((p,q)=>p.id-q.id).slice(-300)}
 /* cricket is one tangled state (stars, match, stats): the most recent copy wins */
-const mergeCricket=(a,b)=>(a.ts||0)>=(b.ts||0)?a:b;
+const blank=c=>!c.right&&!c.used&&!c.m&&!(c.rec&&c.rec.played)&&!(c.stats&&(c.stats.sixes||c.stats.fours||c.stats.wkts));
+const mergeCricket=(a,b)=>blank(a)?b:blank(b)?a:(a.ts||0)>=(b.ts||0)?a:b;
 function merge(local,cloud){const out={};
  out["cricket-v1"]=JSON.stringify(mergeCricket(parse(local["cricket-v1"],{}),parse(cloud["cricket-v1"],{})));
  out["report-v1"]=JSON.stringify(mergeReport(parse(local["report-v1"],[]),parse(cloud["report-v1"],[])));
@@ -30,7 +31,7 @@ async function call(body){const t=JSON.stringify(body);
  if(r.error)throw new Error(r.error);return r}
 /* ---- the sync cycle ---- */
 let busy=false,failed=false,lastLocal="",pending=null;
-const idle=()=>!el("home").hidden||!el("report").hidden;
+const idle=()=>!el("home").hidden||!el("report").hidden||!el("backup").hidden;
 function apply(m){KEYS.forEach(k=>set(k,m[k]));set(WHEN,String(Date.now()));location.reload()}
 async function sync(){const token=get(TOKEN);if(!token||busy)return;busy=true;
  try{const{data}=await call({action:"load",token}),cloud=data?JSON.parse(data):{},local=snapshot(),m=merge(local,cloud);
