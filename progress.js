@@ -35,7 +35,11 @@ const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,15);re
 const trips=a=>[...group(a,x=>String(x.attempt))].reverse().slice(0,20).map(([,l])=>({l,s:stat(l)}));
 /* totals sent by the child's device. If several devices have played, use the one with the most stars (his iPad, not a parent's phone). */
 function snaps(){const s=all.filter(x=>kind(x)==="snap");if(!s.length)return[];
-  const best=s.reduce((m,x)=>x.no>m.no?x:m).attempt;return s.filter(x=>String(x.attempt)===String(best))}
+  /* the child's iPad is the device with the most stamps; stars break a tie */
+  const score={};s.forEach(x=>{const d=String(x.attempt),o=score[d]||(score[d]={st:{},stars:0});o.stars=Math.max(o.stars,x.no);
+    if(x.subject==="Stamps")o.st[x.round]=String(x.q).split(" ").filter(Boolean).length});
+  const n=d=>Object.values(score[d].st).reduce((a,b)=>a+b,0)*1e6+score[d].stars;
+  const best=Object.keys(score).reduce((m,d)=>n(d)>n(m)?d:m);return s.filter(x=>String(x.attempt)===best)}
 const SENT="<p>Open the app once on his iPad and this fills in.</p>";
 function cricketTotals(){const x=snaps().filter(x=>x.topic==="Stats").pop();if(!x)return "<h2>Cricket stats so far</h2>"+SENT;
   const v=String(x.q).split(" ");return "<h2>Cricket stats so far</h2><div class=\"nums\">"+["matches","won","lost","tied","sixes","fours","wickets","hat-tricks","highest score"].map((l,i)=>`<div><b>${esc(v[i]||0)}</b>${l}</div>`).join("")+"</div>"}
