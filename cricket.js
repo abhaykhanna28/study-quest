@@ -139,6 +139,50 @@ const logStars=(topic_,n)=>send("Stars",topic_,"",Date.now(),n,"","");
 function logScore(m,result){const[me,cpu]=names(m),inn=x=>`${x.runs}/${x.wkts}${x.balls===undefined?"":` (${Math.floor(x.balls/6)}.${x.balls%6} ov)`}`,
  mine=m.side==="bat"?m:m.first,theirs=m.side==="bowl"?m:m.first;
  send("Cricket","Match",`${me} v ${cpu}`,m.id||(m.id=Date.now()),m.balls,result,`${me} ${mine?inn(mine):"yet to bat"} · ${cpu} ${theirs?inn(theirs):"yet to bat"}`)}
+
+/* ---- little celebrations for sixes, fours and wickets (skipped if the device asks for reduced motion) ---- */
+document.head.append(Object.assign(document.createElement("style"),{textContent:`
+.fx{position:fixed;inset:0;pointer-events:none;z-index:9999;overflow:hidden}
+.fxt{position:absolute;left:0;right:0;top:16%;text-align:center;font:900 68px/1 system-ui,sans-serif;color:#ffb300;text-shadow:0 5px 0 #b34700,0 0 24px #fff;animation:fxpop 1.7s ease-out forwards}
+.fx.bad .fxt{color:#ef5350;text-shadow:0 5px 0 #7f1d1d,0 0 18px #fff}
+@keyframes fxpop{0%{transform:scale(0) rotate(-14deg);opacity:0}14%{transform:scale(1.45) rotate(5deg);opacity:1}28%{transform:scale(1) rotate(0)}85%{opacity:1}100%{transform:scale(1.1) translateY(-34px);opacity:0}}
+.cball{position:absolute;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a6e,#c62828 62%,#7f1010);box-shadow:inset 0 0 0 2px rgba(255,255,255,.35),0 6px 10px rgba(0,0,0,.3)}
+.fx-six .cball{left:calc(50% - 17px);bottom:6%;animation:sixfly 1.2s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes sixfly{0%{transform:translate(0,0) scale(1) rotate(0)}55%{transform:translate(90px,-52vh) scale(.7) rotate(540deg)}100%{transform:translate(150px,-82vh) scale(.15) rotate(900deg);opacity:0}}
+.spk{position:absolute;left:62%;top:20%;font-size:34px;animation:spk 1.2s ease-out forwards;animation-delay:.7s;opacity:0}
+@keyframes spk{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(.4)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(1.3)}}
+.fx-four .cball{left:-50px;bottom:14%;animation:fourroll 1.1s cubic-bezier(.3,.1,.6,1) forwards}
+@keyframes fourroll{0%{transform:translateX(0) rotate(0)}100%{transform:translateX(calc(100vw + 100px)) rotate(1080deg)}}
+.rope{position:absolute;left:0;right:0;bottom:calc(14% + 14px);height:6px;background:#fff;box-shadow:0 0 14px 4px #4caf50;opacity:0;animation:rope 1.1s ease-out forwards;animation-delay:.55s}
+@keyframes rope{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+.fx-wicket .cball{left:calc(50% - 17px);top:100%;animation:wball .5s ease-in forwards}
+@keyframes wball{0%{transform:translateY(0)}100%{transform:translateY(-60vh) scale(.8);opacity:0}}
+.stumps{position:absolute;left:calc(50% - 45px);top:40%;width:90px;height:100px}
+.stm{position:absolute;bottom:0;width:10px;height:96px;background:#f1d9a6;border-radius:4px;box-shadow:inset -2px 0 0 rgba(0,0,0,.2);animation:stmfly 1.2s ease-in forwards;animation-delay:.4s}
+.bail{position:absolute;top:-4px;width:34px;height:7px;border-radius:3px;background:#d7b46a;animation:stmfly 1.2s ease-out forwards;animation-delay:.4s}
+@keyframes stmfly{0%{transform:none;opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r));opacity:0}}
+.rain{position:absolute;top:-60px;font-size:40px;animation:rain 2.2s linear forwards}
+@keyframes rain{to{transform:translateY(110vh) rotate(360deg)}}
+.trophy{position:absolute;left:0;right:0;top:34%;text-align:center;font-size:150px;line-height:1;filter:drop-shadow(0 0 28px #ffd54f);animation:trise 3.4s cubic-bezier(.2,1.2,.4,1) forwards}
+@keyframes trise{0%{transform:translateY(90vh) scale(.4) rotate(-20deg);opacity:0}25%{transform:translateY(0) scale(1.25) rotate(8deg);opacity:1}40%{transform:scale(1) rotate(-6deg)}55%{transform:scale(1.15) rotate(6deg)}70%{transform:scale(1) rotate(0)}88%{opacity:1}100%{transform:translateY(-10vh) scale(1.05);opacity:0}}
+.fx-trophy .fxt{top:12%;animation-duration:3.4s}
+.shake{animation:shk .5s .45s}
+@keyframes shk{0%,100%{transform:none}20%{transform:translateX(-10px)}40%{transform:translateX(9px)}60%{transform:translateX(-6px)}80%{transform:translateX(4px)}}
+`}));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function fx(kind,text,good=true,rain=false){
+ if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+ const o=document.createElement("div");o.className=`fx fx-${kind}${good?"":" bad"}`;
+ let h=`<div class="fxt"${text.length>9?' style="font-size:46px"':""}>${text}</div>`;
+ if(kind==="six")h+='<div class="cball"></div>'+Array.from({length:14},(_,i)=>`<span class="spk" style="--a:${Math.round(i*360/14)}deg;--d:${Math.round(rnd(90,190))}px">${["🎆","✨","🎉","⭐"][i%4]}</span>`).join("");
+ if(kind==="four")h+='<div class="rope"></div><div class="cball"></div>';
+ if(kind==="wicket")h+='<div class="cball"></div><div class="stumps">'+[0,1,2].map(i=>`<div class="stm" style="left:${i*40}px;--x:${Math.round(rnd(-130,130))}px;--y:${Math.round(rnd(-200,-60))}px;--r:${Math.round(rnd(-360,360))}deg"></div>`).join("")+[0,1].map(i=>`<div class="bail" style="left:${i*40+2}px;--x:${Math.round(rnd(-170,170))}px;--y:${Math.round(rnd(-260,-120))}px;--r:${Math.round(rnd(-720,720))}deg"></div>`).join("")+"</div>";
+ if(kind==="trophy")h+='<div class="trophy">🏆</div>';
+ if(rain||kind==="trophy")h+=Array.from({length:kind==="trophy"?26:16},(_,i)=>`<span class="rain" style="left:${Math.round(rnd(0,92))}%;animation-delay:${(i*0.1).toFixed(2)}s">${(kind==="trophy"?["🎉","🏆","⭐","🎊"]:["🎩","🎉","⭐"])[i%(kind==="trophy"?4:3)]}</span>`).join("");
+ o.innerHTML=h;document.body.append(o);
+ if(kind==="wicket"){const b=el("cbody");b.classList.add("shake");setTimeout(()=>b.classList.remove("shake"),1100)}
+ setTimeout(()=>o.remove(),kind==="trophy"?4600:2400)}
+
 /* [name, runs if right, chance of OUT if wrong] */
 const SHOTS=[["Push",1,0],["Sweep",2,.25],["Cover drive",3,.4],["Straight drive",4,.5],["Pull shot",5,.75],["Helicopter",6,1]];
 /* [name, chance of WICKET if right, runs given if wrong] */
@@ -197,7 +241,14 @@ function ball(pick,ok,right){const m=st.m,[name,a,b]=pick;let msg,got=0,out=fals
  save();refresh();
  el("cbody").innerHTML=view+`<div class="card" style="text-align:center"><h2>${msg}</h2><p class="ans"></p>${end}</div>`;
  if(!ok)el("cbody").querySelector(".ans").textContent="Right answer: "+right;
- btns([[stop?"Done":"Next ball →",stop?leave:turn,"primary"]])}
+ btns([[stop?"Done":"Next ball →",stop?leave:turn,"primary"]]);
+ /* celebrate (or wince) */
+ const bat=m.side==="bat";
+ if(out)fx("wicket",!bat&&m.row===3?"HAT-TRICK! 🎩":bat?"OUT! ☝️":"WICKET! 🎯",!bat,!bat&&m.row===3);
+ else if(got===6)fx("six",bat?"SIX! 🚀":"SIX… 😮",bat);
+ else if(got===4)fx("four",bat?"FOUR! 🔥":"FOUR… 😬",bat);;
+ /* winner gets the trophy, after the last ball's own celebration */
+ if(done&&m.first&&end.includes("WIN!"))setTimeout(()=>fx("trophy","WINNERS! 🏆"),got===4||got===6||out?1500:300)}
 /* an earned over is used up only when it starts; leaving mid-over keeps the remaining balls */
 function startOver(){const m=st.m;st.used++;m.left=Math.min(6,BALLS-m.balls);m.log=[];m.overRuns=0;m.row=0;save();turn()}
 el("cricketBtn").onclick=()=>{if(!open_()&&ready()<1)return;show("cricket");
@@ -219,7 +270,7 @@ function showStats(){const s=stats(),r=st.rec||{won:0,played:0},lost=r.played-r.
 el("statsBtn").onclick=showStats;
 /* leaving in the middle of an over still reports the score so far */
 el("cquit").onclick=()=>{if(open_()&&st.m.log.length){logScore(st.m,"In progress");save()}leave()};
-window.cricket={add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();logStars("Earned",n);return Math.floor(st.right/NEED)>was},refresh,ready,
+window.cricket={fx,add(n=1){const was=Math.floor(st.right/NEED);st.right+=n;save();refresh();logStars("Earned",n);return Math.floor(st.right/NEED)>was},refresh,ready,
 /* take stars back, only from progress towards the next over: an unlocked over is never removed */
 lose(n=1){const take=Math.min(n,st.right%NEED);st.right-=take;save();refresh();if(take)logStars("Lost",take);return take}};
 refresh();
