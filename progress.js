@@ -52,7 +52,9 @@ function passport(){const latest=new Map(snaps().filter(x=>x.subject==="Stamps")
 /* stars and cricket */
 const stars=a=>a.filter(x=>x.subject==="Stars").reduce((s,x)=>(s[x.topic==="Lost"?"lost":"won"]+=x.no,s),{won:0,lost:0});
 /* one line per match: its latest score in the list given */
-const matches=a=>[...group(a.filter(x=>x.subject==="Cricket"&&x.topic==="Match"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).reverse();
+/* only one match can be live: the newest unfinished one. Older unfinished ones were left behind (e.g. played on another device before sync) */
+const live=()=>{const last=[...group(all.filter(x=>x.subject==="Cricket"&&x.topic==="Match"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).filter(x=>x.skill==="In progress");return last.length?String(last.reduce((m,x)=>new Date(x.t)>new Date(m.t)?x:m).attempt):""};
+const matches=a=>{const L=live();return [...group(a.filter(x=>x.subject==="Cricket"&&x.topic==="Match"),x=>String(x.attempt))].map(([,l])=>l[l.length-1]).map(x=>x.skill==="In progress"&&String(x.attempt)!==L?Object.assign({},x,{skill:"Left unfinished"}):x).reverse()};
 function todayBox(){const t=new Date().toDateString(),a=all.filter(x=>new Date(x.t).toDateString()===t),s=stars(a),m=matches(a);
   return `<h2>Today</h2><div class="nums"><div><b>⭐ ${s.won-s.lost}</b>stars today<br>${s.won} earned · ${s.lost} lost</div><div style="grid-column:span 2"><b>🏏</b>${m.length?m.map(x=>`${esc(x.q).replace(" · ","<br>")}<br><small>${esc(x.skill)}</small>`).join("<br>"):"No cricket today"}</div></div>`}
 function reward(a){if(!a.length)return "<p>Stars and scores show here from now on.</p>";
