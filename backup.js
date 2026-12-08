@@ -1,7 +1,7 @@
 /* Sync across devices. A parent types the family PIN once on each device; the device then keeps only a random token.
    Every few seconds the device merges its progress with the copy in the sheet, so any device shows the same stars, rounds, cricket and passport. */
 (()=>{
-const KEYS=["cricket-v1","report-v1","rocket-v1","tour-v1"],TOKEN="sync-token",OFF="sync-off",WHEN="sync-at",el=id=>document.getElementById(id);
+const KEYS=["cricket-v1","report-v1","rocket-v1","tour-v1","fun-v1"],TOKEN="sync-token",OFF="sync-off",WHEN="sync-at",el=id=>document.getElementById(id);
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}},set=(k,v)=>{try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
 const parse=(s,d)=>{try{const v=JSON.parse(s);return v==null?d:v}catch(e){return d}};
 const same=(a,b)=>a===b||new Date(a).toDateString()===new Date(b).toDateString();
@@ -23,11 +23,14 @@ function mergeCricket(a,b){if(blank(a))return b;if(blank(b))return a;
  [a.m,b.m,...(a.pend||[]),...(b.pend||[])].filter(m=>m&&!fin.includes(m.id)).forEach(m=>{const p=best.get(m.id);if(!p||adv(m)>adv(p))best.set(m.id,m)});
  const cur=base.m&&best.get(base.m.id)||null;
  return Object.assign({},base,{fin,m:cur,pend:[...best.values()].filter(m=>m!==cur).sort((x,y)=>x.id-y.id)})}
+const mergeFun=(a,b)=>Object.assign({},b,a,{gkSeen:[...new Set([...(a.gkSeen||[]),...(b.gkSeen||[])])]});
 function merge(local,cloud){const out={};
  out["cricket-v1"]=JSON.stringify(mergeCricket(parse(local["cricket-v1"],{}),parse(cloud["cricket-v1"],{})));
  out["report-v1"]=JSON.stringify(mergeReport(parse(local["report-v1"],[]),parse(cloud["report-v1"],[])));
  out["rocket-v1"]=JSON.stringify(mergeRocket(parse(local["rocket-v1"],{}),parse(cloud["rocket-v1"],{})));
  out["tour-v1"]=JSON.stringify(mergeTour(parse(local["tour-v1"],{}),parse(cloud["tour-v1"],{})));
+ /* GK questions already shown: union, so none repeats on any device */
+ out["fun-v1"]=JSON.stringify(mergeFun(parse(local["fun-v1"],{}),parse(cloud["fun-v1"],{})));
  /* a key neither side has stays empty */
  KEYS.forEach(k=>{if(local[k]==null&&cloud[k]==null)out[k]=null});return out}
 const snapshot=()=>Object.fromEntries(KEYS.map(k=>[k,get(k)]));
