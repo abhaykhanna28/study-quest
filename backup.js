@@ -15,8 +15,14 @@ function mergeRocket(a,b){const day=a.day===b.day?a.day:(Date.parse(a.day)>Date.
  return{...a,...b,best:n("best"),right:n("right"),falls:n("falls"),day,trips:a.day===b.day?n("trips"):(day===a.day?a.trips:b.trips)}}
 function mergeReport(a,b){const m=new Map();[...a,...b].forEach(x=>{const o=m.get(x.id);if(!o||(x.done||0)>(o.done||0))m.set(x.id,x)});return[...m.values()].sort((p,q)=>p.id-q.id).slice(-300)}
 /* cricket is one tangled state (stars, match, stats): the most recent copy wins */
-const blank=c=>!c.right&&!c.used&&!c.m&&!(c.rec&&c.rec.played)&&!(c.stats&&(c.stats.sixes||c.stats.fours||c.stats.wkts));
-const mergeCricket=(a,b)=>blank(a)?b:blank(b)?a:(a.ts||0)>=(b.ts||0)?a:b;
+const blank=c=>!c.right&&!c.used&&!c.m&&!(c.pend&&c.pend.length)&&!(c.rec&&c.rec.played)&&!(c.stats&&(c.stats.sixes||c.stats.fours||c.stats.wkts));
+/* newest state wins for stars and stats; unfinished matches from BOTH sides are kept (one live, the rest waiting), finished ones are dropped */
+const adv=m=>(m.first?1000:0)+(m.balls||0);
+function mergeCricket(a,b){if(blank(a))return b;if(blank(b))return a;
+ const base=(a.ts||0)>=(b.ts||0)?a:b,fin=[...new Set([...(a.fin||[]),...(b.fin||[])])].slice(-60),best=new Map();
+ [a.m,b.m,...(a.pend||[]),...(b.pend||[])].filter(m=>m&&!fin.includes(m.id)).forEach(m=>{const p=best.get(m.id);if(!p||adv(m)>adv(p))best.set(m.id,m)});
+ const cur=base.m&&best.get(base.m.id)||null;
+ return Object.assign({},base,{fin,m:cur,pend:[...best.values()].filter(m=>m!==cur).sort((x,y)=>x.id-y.id)})}
 function merge(local,cloud){const out={};
  out["cricket-v1"]=JSON.stringify(mergeCricket(parse(local["cricket-v1"],{}),parse(cloud["cricket-v1"],{})));
  out["report-v1"]=JSON.stringify(mergeReport(parse(local["report-v1"],[]),parse(cloud["report-v1"],[])));

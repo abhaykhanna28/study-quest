@@ -114,13 +114,23 @@ const mix=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.
 const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 /* st.m = match in progress: side, balls, runs, wkts, left (balls left in the paid over), log, first (1st innings) */
 const open_=()=>st.m&&st.m.left>0;
+/* st.pend = other unfinished matches (e.g. started on another device); st.fin = ids of finished matches. All of them must be finished before a new match can start */
+const pend=()=>st.pend||(st.pend=[]),fin=()=>st.fin||(st.fin=[]);
+if(st.m&&!st.m.id){st.m.id=Date.now();save()}
+/* one-off: three matches were left half-played on different devices before sync existed; bring them back from the scores that were logged */
+if(st.rescued!==1){const T=(a,b)=>[a,b],mk=(id,teams,side,first)=>({side,balls:0,runs:0,wkts:0,left:0,log:[],overRuns:0,teams,id,first});
+ [mk(1796547899928,T("Chennai Super Kings","Gujarat Titans"),"bat",{runs:10,wkts:10,balls:15}),
+  mk(1796564861948,T("Chennai Super Kings","Royal Challengers Bengaluru"),"bat",{runs:22,wkts:8,balls:12}),
+  mk(1796658002872,undefined,"bowl",{runs:130,wkts:3,balls:30})]
+ .forEach(m=>{if(!fin().includes(m.id)&&!(st.m&&st.m.id===m.id)&&!pend().some(x=>x.id===m.id))pend().push(m)});
+ st.rescued=1;save()}
 /* team names only; no logos */
 const TEAMS={"🌍 International":["India","Australia","England","Pakistan","South Africa","New Zealand","Sri Lanka","West Indies","Afghanistan","Bangladesh"],
  "🏆 IPL":["Chennai Super Kings","Mumbai Indians","Royal Challengers Bengaluru","Kolkata Knight Riders","Rajasthan Royals","Sunrisers Hyderabad","Delhi Capitals","Punjab Kings","Gujarat Titans","Lucknow Super Giants"]};
 const names=m=>m.teams||["You","Computer"];
 const stats=()=>st.stats||(st.stats={sixes:0,fours:0,wkts:0,hats:0,high:0,tied:0,recent:[]});
 function refresh(){const b=el("cricketBtn"),n=ready();b.disabled=!(n>0||open_());
- b.textContent=open_()?`🏏 Finish your over (${plural(st.m.left,"ball")})`:n>0?`🏏 ${st.m?"Next over of your match":"New match"} (${n} ready)`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
+ b.textContent=open_()?`🏏 Finish your over (${plural(st.m.left,"ball")})`:n>0?`🏏 ${st.m||pend().length?"Next over of your match":"New match"} (${n} ready)${pend().length?` · ${pend().length+(st.m?1:0)} to finish`:""}`:`🏏 Next over: ${st.right%NEED}/${NEED} ⭐`}
 function btns(list){const d=document.createElement("div");d.className="opts";list.forEach(([t,f,c])=>{const b=document.createElement("button");b.textContent=t;b.className=c||"";b.onclick=f;d.append(b)});el("cbody").append(d)}
 const leave=()=>{subject=null;home()};
 /* rows for the parents' page: they go to the same sheet as the answers */
@@ -179,7 +189,7 @@ function ball(pick,ok,right){const m=st.m,[name,a,b]=pick;let msg,got=0,out=fals
  }else if(done){
   const you=m.side==="bat"?m.runs:m.first.runs,them=m.side==="bat"?m.first.runs:m.runs,r=st.rec||(st.rec={won:0,played:0});
   r.played++;if(you>them)r.won++;if(you===them)s.tied++;
-  s.recent.unshift(`${you>them?"✅ Won":you<them?"❌ Lost":"🤝 Tied"}: ${me} ${you} v ${cpu} ${them}`);s.recent.length=Math.min(s.recent.length,5);st.m=null;view=board(m);
+  s.recent.unshift(`${you>them?"✅ Won":you<them?"❌ Lost":"🤝 Tied"}: ${me} ${you} v ${cpu} ${them}`);s.recent.length=Math.min(s.recent.length,5);st.m=null;fin().push(m.id);if(fin().length>60)st.fin=fin().slice(-60);view=board(m);
   end+=`<h2>${you>them?`${me} WIN! 🏆`:you<them?`${cpu} win. Rematch? 💪`:"It's a TIE! 🤝"}</h2><p>${me} ${you} · ${cpu} ${them}</p>`;
  }else if(m.left===0)end+="<p><b>Over complete.</b> Match saved.</p>";
  const stop=done||m.left===0;
@@ -193,6 +203,7 @@ function startOver(){const m=st.m;st.used++;m.left=Math.min(6,BALLS-m.balls);m.l
 el("cricketBtn").onclick=()=>{if(!open_()&&ready()<1)return;show("cricket");
  if(open_())return turn();
  if(st.m)return startOver();
+ if(pend().length){st.m=pend().shift();save();return open_()?turn():startOver()}
  chooseType()};
 function ask_(title,list){el("cbody").innerHTML=`<h2 style="text-align:center">${title}</h2>`;menu(list)}
 function chooseType(){ask_(`New match: ${OVERS} overs each side`,Object.keys(TEAMS).map(k=>[k,()=>chooseTeam(k),"primary"]))}
