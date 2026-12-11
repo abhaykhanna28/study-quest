@@ -128,7 +128,7 @@ function focusBox(b){if(active)active.classList.remove("on");active=b;b.classLis
 function row(el,...items){const d=document.createElement("div");d.className="fields";items.forEach(i=>d.append(i));el.append(d);return d}
 function typed(q,head,ok,show,why,unit){let b;return{q,show,why,render(el){el.innerHTML=head;b=box("wide");row(el,b,unit||"");focusBox(b)},check(){if(!b.val)return null;return ok(b.val)}}}
 const value=(q,head,n,p,why,unit)=>typed(q,head,s=>same(num(s),n/10**p),D(n,p)+(unit?" "+unit:""),why,unit);
-function choice(q,head,opts,right,why){let sel=null;return{q,why,show:right,render(el){el.innerHTML=head;sel=null;const d=document.createElement("div");d.className="opts";opts.forEach(o=>{const b=document.createElement("button");b.innerHTML=o;b.onclick=()=>{sel=o;[...d.children].forEach(c=>c.classList.toggle("sel",c===b))};d.append(b)});el.append(d)},check(){return sel===null?null:sel===right}}}
+function choice(q,head,opts,right,why){let sel=null;return{q,why,show:right,pick:()=>sel,render(el){el.innerHTML=head;sel=null;const d=document.createElement("div");d.className="opts";opts.forEach(o=>{const b=document.createElement("button");b.innerHTML=o;b.onclick=()=>{sel=o;[...d.children].forEach(c=>c.classList.toggle("sel",c===b))};d.append(b)});el.append(d)},check(){return sel===null?null:sel===right}}}
 function multi(q,head,opts,why){let set=new Set();return{q,why,show:opts.filter(o=>o[1]).map(o=>o[0]).join(" and "),render(el){el.innerHTML=head;set=new Set();const d=document.createElement("div");d.className="opts";opts.forEach((o,i)=>{const b=document.createElement("button");b.innerHTML=o[0];b.onclick=()=>{set.has(i)?set.delete(i):set.add(i);b.classList.toggle("sel")};d.append(b)});el.append(d)},check(){return set.size?opts.every((o,i)=>o[1]===set.has(i)):null}}}
 function fracBox(){const w=document.createElement("div");w.className="frac";const a=box(),b=box();w.append(a,document.createElement("i"),b);w.a=a;w.b=b;return w}
 function mixed(q,head,whole,n,d,why){let w,f;return{q,why,show:(whole?whole+" ":"")+F(n,d),render(el){el.innerHTML=head;f=fracBox();w=whole?box():null;w?row(el,w,f):row(el,f);focusBox(w||f.a)},check(){if(!f.a.val||!f.b.val||(w&&!w.val))return null;return(!w||+w.val===whole)&&+f.a.val===n&&+f.b.val===d}}}
@@ -177,7 +177,8 @@ function feedback(ok,html){const f=$("fb");f.hidden=false;f.className=ok?"ok":"n
 const plain=h=>{const d=document.createElement("div");d.innerHTML=h.replace(/<span class="frac"><span>(\d+)<\/span><i><\/i><span>(\d+)<\/span><\/span>/g,"$1/$2").replace(/<div/g," <div");return d.textContent.replace(/\s+/g," ").trim()};
 /* saved after every question, so a half-finished round still shows */
 function record(q,wrong){const extra=$("area").querySelector(".big"),text=plain(q.q+(extra&&!q.q.includes("big")?" "+extra.outerHTML:"")),secs=Math.min(600,Math.round((Date.now()-since)/1000)),k=q.skill||"Other",s=attempt.skills[k]||(attempt.skills[k]=[0,0]);s[0]++;if(wrong){s[1]++;attempt.missed.push(text)}
- logAnswer({attempt:attempt.id,subject:topic.subject,topic:topic.title,round:round.name.replace("⚡ ",""),no:i+1,skill:k,question:text,correct:!wrong,secs});
+ const ans=wrong?(q.self?q.model:q.show):null,said=wrong&&q.first!=null?q.first:null,note=wrong&&ans?" ⟶ "+plain(String(said==null?"":said))+" ⟶ "+plain(String(ans)):"";
+ logAnswer({attempt:attempt.id,subject:topic.subject,topic:topic.title,round:round.name.replace("⚡ ",""),no:i+1,skill:k,question:text+note,correct:!wrong,secs});delete q.first;
  if(!wrong&&window.cricket&&cricket.add(q.level||1))unlocked=true;
  attempt.done++;attempt.stars=stars;attempt.secs+=secs;const h=history_().filter(a=>a.id!==attempt.id);h.push(attempt);store.set("report-v1",JSON.stringify(h.slice(-300)))}
 function finishQ(wrong){record(qs[i],wrong);$("check").hidden=true;$("next").hidden=false;$("pad").hidden=true;$("area").style.pointerEvents="none";$("stars").textContent="★ "+stars}
@@ -185,7 +186,7 @@ $("check").onclick=()=>{const q=qs[i],r=q.check();
  if(r===null){feedback(false,"Fill in your answer first.");return}
  if(q.self){feedback(true,`<b>A good answer says:</b> ${q.model}<p>Did yours say this?</p>`);const d=row($("fb"));[["Yes ★",true],["Not quite",false]].forEach(([t,y])=>{const b=document.createElement("button");b.textContent=t;b.onclick=()=>{if(y)stars+=q.level||1;else missed.push(q);d.remove();finishQ(!y)};d.append(b)});$("check").hidden=true;return}
  if(r){if(!tries)stars+=q.level||1;feedback(true,`<b>${pick(["Correct! 🎉","Brilliant!","Spot on!","Nailed it!"])}</b>${tries?" Good fix.":""}`);finishQ(tries>0);return}
- if(!tries){tries=1;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
+ if(!tries){tries=1;q.first=q.pick?q.pick():null;missed.push(q);feedback(false,`<b>Not yet. Try once more.</b><br>Hint: ${q.why}`)}else{feedback(false,`<b>Answer:</b> ${q.show}<br>${q.why}`);finishQ(true)}};
 $("next").onclick=()=>{if(++i<qs.length){const go=()=>{load();scrollTo(0,0)};if(!(window.fun&&fun.maybe(go)))go();return}
  const max=qs.reduce((n,q)=>n+(q.level||1),0);$("score").textContent=`${stars}/${max} ★`;$("msg").textContent=stars===max?"Perfect round! Take a bow.":stars>=max*.7?"Great going. A little polish and it's perfect.":"Good practice. Try again, the questions will change.";
  if(unlocked){$("msg").textContent+=" 🏏 You earned an over!";unlocked=false}

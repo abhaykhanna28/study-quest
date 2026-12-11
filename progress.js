@@ -9,7 +9,7 @@ const table=(head,rows)=>'<div class="wrap"><table><tr>'+head.map(h=>`<th>${h}</
 const group=(a,key)=>a.reduce((m,x)=>(m.set(key(x),[...(m.get(key(x))||[]),x]),m),new Map());
 const stat=a=>({n:a.length,right:a.filter(x=>x.ok).length,secs:a.reduce((s,x)=>s+x.secs,0)});
 const pct=s=>s.n?Math.round(100*s.right/s.n)+"%":"–";
-let all=[],tab="study";
+let all=[],tab="study",range=7;
 const TABS=[["study","📚 Study"],["mental","🚀 Mental maths"],["tour","🌍 World Tour"],["reward","🏏 Stars and cricket"]];
 const kind=x=>x.subject==="Stamps"||x.topic==="Stats"?"snap":x.subject==="Stars"||x.subject==="Cricket"?"reward":x.topic==="Mental maths"?"mental":x.topic==="World Tour"?"tour":"study";
 function draw(rows){
@@ -18,9 +18,10 @@ function draw(rows){
 }
 function show(){
   if(!all.length){$("body").innerHTML="<p>No answers logged yet.</p>";return}
-  const a=all.filter(x=>kind(x)===tab);
-  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+(tab==="reward"?cricketTotals()+reward(a):(tab==="tour"?passport():"")+(a.length?summary(a)+({study,mental,tour})[tab](a):"<p>Nothing here yet.</p>"));
+  const a=all.filter(x=>kind(x)===tab),r=a.filter(x=>x.t>Date.now()-range*864e5);
+  $("body").innerHTML=`<p>${TABS.map(([k,l])=>`<button data-tab="${k}"${k===tab?' class="primary" aria-pressed="true"':""}>${l}</button>`).join(" ")}</p>`+`<p>Show: <select id="range">${[[7,"Last 7 days"],[15,"Last 15 days"],[30,"Last 30 days"]].map(([d,l])=>`<option value="${d}"${d===range?" selected":""}>${l}</option>`).join("")}</select></p>`+(tab==="reward"?cricketTotals()+reward(r):(tab==="tour"?passport():"")+(a.length?summary(a)+({study,mental,tour})[tab](r):"<p>Nothing here yet.</p>"));
   $("body").insertAdjacentHTML("afterbegin",todayBox());
+  if($("range"))$("range").onchange=e=>{range=+e.target.value;show()};
   $("body").querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{tab=b.dataset.tab;show()});
 }
 function summary(a){
@@ -31,7 +32,8 @@ function summary(a){
 }
 const date=t=>fmt(t,{day:"numeric",month:"short"}),when=t=>fmt(t,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
-const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,15);return "<h2>Recent misses</h2>"+(m.length?table(["When",...head],m.map(x=>[date(x.t),...cell(x)])):"<p>Nothing missed. 🎉</p>")};
+const split=q=>{const p=String(q).split(" ⟶ ");return{q:p[0],said:p.length>2?p[1]:"",right:p.length>1?p[p.length-1]:""}};
+const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,100);return "<h2>Missed questions</h2>"+(m.length?table(["When",...head,"He chose","Right answer"],m.map(x=>{const s=split(x.q),c=cell({...x,q:s.q});return[date(x.t),...c,s.said||"–",s.right||"–"]})):"<p>Nothing missed in this period. 🎉</p>")};
 const trips=a=>[...group(a,x=>String(x.attempt))].reverse().slice(0,20).map(([,l])=>({l,s:stat(l)}));
 /* totals sent by the child's device. If several devices have played, use the one with the most stars (his iPad, not a parent's phone). */
 function snaps(){const s=all.filter(x=>kind(x)==="snap");if(!s.length)return[];
@@ -65,7 +67,7 @@ function study(a){
   const weak=[...group(a,x=>`${x.subject} · ${x.topic} · ${x.skill}`)].map(([k,l])=>{const s=stat(l);return[k,s.n-s.right,s.n]}).filter(x=>x[1]).sort((p,q)=>q[1]/q[2]-p[1]/p[2]||q[1]-p[1]).slice(0,8);
   const byDay=[...group(a,x=>day(x.t)+"|"+x.subject)].reverse().slice(0,20);
   return "<h2>Needs practice</h2>"+(weak.length?table(["Skill","Missed"],weak.map(w=>[w[0],`${w[1]} of ${w[2]}`])):"<p>Nothing missed. 🎉</p>")
-   +misses(a,["Subject","Question"],x=>[x.subject,x.q])
+   +misses(a,["Where","Question"],x=>[x.subject+" · "+x.topic+" · "+x.round,x.q])
    +"<h2>Day by day</h2>"+table(["Day","Subject","Questions","First try","Time"],byDay.map(([k,l])=>{const s=stat(l);return[k.split("|")[0],l[0].subject,s.n,pct(s),took(s.secs)]}))
    +"<h2>Rounds</h2>"+table(["When","Subject","Round","Right","Time"],trips(a).map(({l,s})=>[when(l[0].t),l[0].subject,`${l[0].topic} · ${l[0].round}`,`${s.right}/${s.n}`,took(s.secs)]));
 }
