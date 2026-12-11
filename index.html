@@ -246,5 +246,14 @@ $("roughBtn").onclick=()=>{cv.hidden=!cv.hidden;$("wipe").hidden=cv.hidden;wipe(
 <script src="backup.js"></script>
 <script src="snapshot.js"></script>
 <script>home()</script>
+<script>
+/* newest version: iPad keeps old pages. On open and on return, check the live page and reload when it is newer (only on the home screen, never mid-round). */
+(()=>{const BUILD="2026-12-11c";let busy=false;
+async function check(){if(busy||!$("home")||$("home").hidden)return;busy=true;
+ try{const t=await(await fetch("index.html?_="+Date.now(),{cache:"no-store"})).text(),m=t.match(/BUILD="([^"]+)"/);
+  if(m&&m[1]!==BUILD&&!$("home").hidden){const k="build-reload";if(sessionStorage.getItem(k)!==m[1]){sessionStorage.setItem(k,m[1]);location.replace(location.pathname+"?v="+m[1])}}}catch(e){}
+ busy=false}
+addEventListener("load",()=>setTimeout(check,1500));document.addEventListener("visibilitychange",()=>{if(!document.hidden)check()});})();
+</script>
 </body>
 </html>
