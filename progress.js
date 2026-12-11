@@ -32,8 +32,8 @@ function summary(a){
 }
 const date=t=>fmt(t,{day:"numeric",month:"short"}),when=t=>fmt(t,{day:"numeric",month:"short",hour:"numeric",minute:"2-digit"});
 const day=t=>fmt(t,{weekday:"short",day:"numeric",month:"short"});
-const split=q=>{const p=String(q).split(" ⟶ ");return{q:p[0],said:p.length>2?p[1]:"",right:p.length>1?p[p.length-1]:""}};
-const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,100);return "<h2>Missed questions</h2>"+(m.length?table(["When",...head,"He chose","Right answer"],m.map(x=>{const s=split(x.q),c=cell({...x,q:s.q});return[date(x.t),...c,s.said||"–",s.right||"–"]})):"<p>Nothing missed in this period. 🎉</p>")};
+const split=q=>{const p=String(q).split(" ⟶ ");return{q:p[0],said:p.length>2?p[1]:"",right:p.length>2?p[2]:(p[1]||""),opts:p[3]||""}};
+const misses=(a,head,cell)=>{const m=a.filter(x=>!x.ok).reverse().slice(0,100);return "<h2>Missed questions</h2>"+(m.length?table(["When",...head,"Options","He chose","Right answer"],m.map(x=>{const s=split(x.q),c=cell({...x,q:s.q});return[date(x.t),...c,s.opts||"–",s.said||"–",s.right||"–"]})):"<p>Nothing missed in this period. 🎉</p>")};
 const trips=a=>[...group(a,x=>String(x.attempt))].reverse().slice(0,20).map(([,l])=>({l,s:stat(l)}));
 /* totals sent by the child's device. If several devices have played, use the one with the most stars (his iPad, not a parent's phone). */
 function snaps(){const s=all.filter(x=>kind(x)==="snap");if(!s.length)return[];
